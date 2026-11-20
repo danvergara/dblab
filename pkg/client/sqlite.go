@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"strings"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
@@ -31,13 +30,14 @@ func newSQLite(dbName string, db *sqlx.DB) *sqlite {
 	return &s
 }
 
+// SanitizeIdentifier quotes an identifier the way SQLite expects it.
 func (s *sqlite) SanitizeIdentifier(name string) string {
-	return quoteSQLiteIdentifier(name)
+	return quoteDoubleQuotedIdentifier(name)
 }
 
 // TableStructure returns a query string to retrieve all the relevant information of a given table.
 func (s *sqlite) TableStructure(table TableRef) (string, []any, error) {
-	query := fmt.Sprintf("PRAGMA table_info(%s);", quoteSQLiteIdentifier(table.Name))
+	query := fmt.Sprintf("PRAGMA table_info(%s);", s.SanitizeIdentifier(table.Name))
 	return query, nil, nil
 }
 
@@ -63,7 +63,7 @@ func (s *sqlite) Constraints(table TableRef) (string, []any, error) {
 
 // Indexes returns a query to get all the indexes of a table.
 func (s *sqlite) Indexes(table TableRef) (string, []any, error) {
-	query := fmt.Sprintf(`PRAGMA index_list(%s);`, quoteSQLiteIdentifier(table.Name))
+	query := fmt.Sprintf(`PRAGMA index_list(%s);`, s.SanitizeIdentifier(table.Name))
 
 	return query, nil, nil
 }
@@ -220,12 +220,7 @@ func (s *sqlite) Schemas() (string, []any, error) {
 	return "", nil, errors.New("schemas not supported")
 }
 
-func (s *sqlite) SetActiveSchema(schema string) (string, []any, error) {
-	return "", nil, errors.New("schemas not supported")
-}
+// Sqlite does not support schemas.
+func (s *sqlite) SetCurrentSchemaQuery(schema string) string { return "" }
 
-func (s *sqlite) GetActiveSchemaQuery() string { return "" }
-
-func quoteSQLiteIdentifier(name string) string {
-	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
-}
+func (s *sqlite) GetCurrentSchemaQuery() string { return "" }

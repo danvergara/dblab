@@ -67,6 +67,7 @@ Flags:
       --user string                       Database user
   -v, --version                           version for dblab
       --readonly                            Forces a read-only connection with the target database
+      --theme string                      Application theme. Default: cyberpunk
       --wallet string                     Path for auto-login oracle wallet
 
 Use "dblab [command] --help" for more information about a command.
@@ -367,6 +368,8 @@ database:
     ssh-key-pass: "hiuwiewnc092"
 # should be greater than 0, otherwise the app will error out
 limit: 50
+# application theme: cyberpunk, catppuccin, tokyonight, gruvbox, nord, dracula, monokai, onedark
+theme: "cyberpunk"
 keybindings:
   help: '?'
   quit: 'ctrl+c'
@@ -483,6 +486,49 @@ Profiles are stored in `$XDG_CONFIG_HOME/dblab/dblab.json`:
 
 Sensitive fields (database password, SSH password, and SSL password) are never written to the configuration file. They are stored exclusively in the OS keyring and retrieved automatically when you connect using a saved profile.
 
+### Themes
+
+dblab includes several built-in color themes to match your terminal aesthetic. You can set the theme using the `--theme` command-line flag or by specifying `theme` in your `.dblab.yaml` configuration file.
+
+```{ .sh .copy }
+dblab --theme tokyonight --db users --user postgres
+```
+
+Available themes:
+
+* `cyberpunk` (default)
+* `catppuccin`
+* `tokyonight`
+* `gruvbox`
+* `nord`
+* `dracula`
+* `monokai`
+* `onedark`
+
+#### Cyberpunk (Default)
+![Cyberpunk](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-cyberpunk.png){ width="700" : .center }
+
+#### Catppuccin
+![Catppuccin](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-catppuccin.png){ width="700" : .center }
+
+#### Tokyo Night
+![Tokyo Night](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-tokyonight.png){ width="700" : .center }
+
+#### Gruvbox
+![Gruvbox](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-gruvbox.png){ width="700" : .center }
+
+#### Nord
+![Nord](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-nord.png){ width="700" : .center }
+
+#### Dracula
+![Dracula](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-dracula.png){ width="700" : .center }
+
+#### Monokai
+![Monokai](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-monokai.png){ width="700" : .center }
+
+#### One Dark
+![One Dark](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/theme-onedark.png){ width="700" : .center }
+
 ## Navigation
 
 The UI is split into three panels: the **sidebar tree** on the left, the **query editor** on the top right, and the **result set** panel below it. Move focus between them with <kbd>Ctrl+H</kbd>, <kbd>Ctrl+J</kbd>, <kbd>Ctrl+K</kbd> and <kbd>Ctrl+L</kbd>.
@@ -516,6 +562,8 @@ Selecting a table populates the result set panel, which has one tab per view of 
 ![dblab](https://raw.githubusercontent.com/danvergara/dblab/main/screenshots/constraints-view.png){ width="700" : .center }
 
 Move around a result set with the arrow keys or <kbd>h</kbd>/<kbd>j</kbd>/<kbd>k</kbd>/<kbd>l</kbd>. The selected cell is highlighted so you can see where you are; press <kbd>Enter</kbd> on a cell to copy its content.
+
+Table columns have a bounded width to keep the grid compact and readable. To inspect large multiline text or JSON documents stored in a cell without truncation, run a single-column query ending with the `| text` or `| json` suffix to view it in a scrollable text panel (see [Cell inspection](#cell-inspection-text-and-json)).
 
 !!! note
 
@@ -587,6 +635,41 @@ SELECT * FROM users; SELECT * FROM orders; SELECT count(*) FROM products;
 The statements run concurrently and each result is displayed in its own tab ("query #1", "query #2", and so on) — three tabs, for the example above. If a statement fails, its tab shows the error message while the successful ones still show their results. A maximum of 5 statements can be executed per batch.
 
 While a batch is running, press <kbd>Ctrl+c</kbd> to cancel it; press <kbd>Ctrl+c</kbd> again to quit dblab.
+
+#### Cell inspection (`| text` and `| json`)
+
+Table cell widths are capped to keep tabular views clean and readable. When working with long text fields (such as logs, error messages, descriptions, markdown, or HTML/XML) or JSON columns, viewing them in table cells can be cumbersome or truncated.
+
+dblab provides two query suffixes that direct single-column query results into a dedicated scrollable text panel instead of a table grid:
+
+- **`| text`**: Renders the raw text value directly in a text panel.
+- **`| json`**: Pretty-prints (indents) and syntax-highlights JSON data using Chroma in a text panel.
+
+##### Examples
+
+Inspect a text column:
+
+```{ .sql .copy }
+SELECT description FROM products WHERE id = 42 | text;
+```
+
+Inspect and pretty-print a JSON column:
+
+```{ .sql .copy }
+SELECT config FROM settings WHERE id = 1 | json;
+```
+
+##### Requirements and behavior
+
+- **Exactly 1 column**: The `SELECT` query must return exactly one column. If multiple columns are selected, an error is displayed informing you that the plain text or JSON view requires exactly 1 column.
+- **Valid JSON for `| json`**: For the `| json` suffix, the returned column must contain valid JSON.
+- **Suffix stripping**: The `| text` or `| json` suffix is automatically stripped before sending the query to the database, ensuring compatibility across all supported database engines (PostgreSQL, MySQL, SQLite, Oracle, and SQL Server). The full query with suffix is preserved in your query history so you can easily rerun it.
+- **Multi-query batches**: You can combine standard table queries and cell inspection queries within the same batch:
+  ```{ .sql .copy }
+  SELECT * FROM users LIMIT 10; SELECT metadata FROM users WHERE id = 1 | json; SELECT bio FROM profiles WHERE id = 1 | text;
+  ```
+  Each statement runs concurrently and displays its result in its own tab according to its format (table or text panel).
+- **Navigation**: Inside the text panel, you can scroll vertically using the standard result set navigation keys (<kbd>k</kbd>/<kbd>j</kbd> or arrow keys) or sideways (<kbd>h</kbd>/<kbd>l</kbd>, <kbd>0</kbd>, <kbd>$</kbd>).
 
 ### Query history
 

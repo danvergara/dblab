@@ -26,12 +26,14 @@ type QueryType string
 
 const (
 	JSONSuffix = "| json"
+	TextSuffix = "| text"
 )
 
 const (
-	NormalQuery QueryType = "NORMAL"
-	DMLQuery    QueryType = "DML"
-	JSONQuery   QueryType = "JSON"
+	NormalQuery    QueryType = "NORMAL"
+	DMLQuery       QueryType = "DML"
+	JSONQuery      QueryType = "JSON"
+	TextPanelQuery QueryType = "TEXT"
 )
 
 type TableRef struct {
@@ -50,6 +52,7 @@ type QueryResult struct {
 	ResultSet  [][]string
 	QueryType  QueryType
 	JSONData   []byte
+	TextData   []byte
 	Headers    []string
 	Timestamp  time.Time
 	Duration   time.Duration
@@ -87,8 +90,9 @@ type databaseQuerier interface {
 	Catalog(context.Context) (*DBNode, error)
 	GetViewDefinition(view ViewRef) (string, []any, error)
 	Schemas() (string, []any, error)
-	SetActiveSchema(schema string) (string, []any, error)
-	GetActiveSchemaQuery() string
+
+	SetCurrentSchemaQuery(schema string) string
+	GetCurrentSchemaQuery() string
 }
 
 // Client is used to store the pool of db connection.
@@ -152,9 +156,6 @@ func New(opts command.Options) (*Client, error) {
 	}
 
 	if c.schema != "" {
-		if err := c.SetActiveSchema(ctx, c.schema); err != nil {
-			return nil, err
-		}
 		c.defaultSchemaSelected = true
 	} else {
 		defaultSchema, err := c.fetchActiveSchema(ctx)
@@ -202,6 +203,11 @@ func (c *Client) Schema() string {
 	return c.schema
 }
 
+// SetSchema set the current schema.
+func (c *Client) SetSchema(schema string) {
+	c.schema = schema
+}
+
 // DefaultSchemaSelected returns if the default schema was selected by  the schema flag.
 func (c *Client) DefaultSchemaSelected() bool {
 	return c.defaultSchemaSelected
@@ -245,7 +251,10 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 		wg.Add(1)
 		go func(index int, query string) {
 			defer wg.Done()
-			var isJSONQuery bool
+			var (
+				isJSONQuery      bool
+				isTextPanelquery bool
+			)
 
 			result := QueryResult{
 				QueryType:  NormalQuery,
@@ -270,9 +279,19 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 			if isReadQuery(query) {
 				start := time.Now()
 
+				// both trims the suffix and set the correspondent one.
+				// If a query like "SELECT config FROM foo WHERE baz = 'foobar' | json" is passed,
+				// "| json" will be trimmed and trimTextSuffix will receive the plain query and
+				// isTextPanelquery will be false.
+				// In the other hand, if a query like "SELECT config FROM foo WHERE baz = 'foobar' | text" is given,
+				// "| text" will be trimmed and is isTextPanelquery will be true.
 				query, isJSONQuery = trimJSONSuffix(query)
+				query, isTextPanelquery = trimTextSuffix(query)
 
-				rows, err := c.db.QueryxContext(ctx, query, args...)
+				// This assumes the setCurrentSchemaQuery method output ends with a ";".
+				underCurrentSchemaQuery := fmt.Sprintf("%s%s", c.setCurrentSchemaQuery(), query)
+
+				rows, err := c.db.QueryxContext(ctx, underCurrentSchemaQuery, args...)
 				result.Duration = time.Since(start)
 				if err != nil {
 					result.Error = err
@@ -296,6 +315,40 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				}
 
 				switch {
+				case isTextPanelquery:
+					result.QueryType = TextPanelQuery
+					if len(columns) != 1 {
+						result.Error = fmt.Errorf("plain text view requires exactly 1 column, but your query selected %d columns", len(columns))
+						resultChan <- result
+						return
+					}
+
+					var rawData []byte
+					var hasRows bool
+					// We guaranteed there is exactly 1 column, so we can scan directly into a single variable.
+					if rows.Next() {
+						hasRows = true
+						if err := rows.Scan(&rawData); err != nil {
+							result.Error = fmt.Errorf("failed to scan JSON data: %w", err)
+							resultChan <- result
+							return
+						}
+					}
+
+					if !hasRows {
+						result.Error = fmt.Errorf("no data returned")
+						resultChan <- result
+						return
+					}
+
+					if err := rows.Err(); err != nil {
+						result.Error = err
+						resultChan <- result
+						return
+					}
+
+					result.TextData = rawData
+					resultChan <- result
 				case isJSONQuery:
 					result.QueryType = JSONQuery
 					if len(columns) != 1 {
@@ -395,7 +448,9 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				}
 			} else {
 				start := time.Now()
-				execResult, err := c.db.ExecContext(ctx, query, args...)
+				// This assumes the setCurrentSchemaQuery method output ends with a ";".
+				underCurrentSchemaQuery := fmt.Sprintf("%s%s", c.setCurrentSchemaQuery(), query)
+				execResult, err := c.db.ExecContext(ctx, underCurrentSchemaQuery, args...)
 				result.Duration = time.Since(start)
 				if err != nil {
 					result.Error = err
@@ -714,18 +769,8 @@ func (c *Client) Schemas(ctx context.Context) ([]string, error) {
 	return schemas, nil
 }
 
-func (c *Client) SetActiveSchema(ctx context.Context, schema string) error {
-	switch c.driver {
-	case drivers.PostgreSQL, drivers.Postgres, drivers.PostgresSSH, drivers.Oracle:
-		query, args, err := c.databaseQuerier.SetActiveSchema(schema)
-		if err != nil {
-			return err
-		}
-
-		_, err = c.db.ExecContext(ctx, query, args...)
-		return err
-	}
-	return nil
+func (c *Client) setCurrentSchemaQuery() string {
+	return c.databaseQuerier.SetCurrentSchemaQuery(c.schema)
 }
 
 func (c *Client) viewDefintion(view ViewRef) ([][]string, []string, error) {
@@ -762,7 +807,7 @@ func (c *Client) isValidJSONColumn(dbTypeName string) bool {
 func (c *Client) fetchActiveSchema(ctx context.Context) (string, error) {
 	switch c.driver {
 	case drivers.PostgreSQL, drivers.Postgres, drivers.PostgresSSH, drivers.Oracle:
-		query := c.databaseQuerier.GetActiveSchemaQuery()
+		query := c.databaseQuerier.GetCurrentSchemaQuery()
 		var schemaName sql.NullString
 		if err := c.db.GetContext(ctx, &schemaName, query); err != nil {
 			return "", err
@@ -810,12 +855,22 @@ func isReadQuery(query string) bool {
 // trimJSONSuffix reports whether the query requests the JSON view,
 // returning the query with the suffix removed.
 func trimJSONSuffix(query string) (string, bool) {
+	return trimSuffix(query, JSONSuffix)
+}
+
+// trimTextSuffix reports whether the query requests the Text panel view,
+// returning the query with the suffix removed.
+func trimTextSuffix(query string) (string, bool) {
+	return trimSuffix(query, TextSuffix)
+}
+
+// trimSuffix reports whether the query ends with the suffix,
+// returning the query with the suffix removed.
+func trimSuffix(query, suffix string) (string, bool) {
 	trimmed := strings.TrimSpace(query)
-	if len(trimmed) < len(JSONSuffix) {
-		return query, false
+	if strings.HasSuffix(strings.ToLower(trimmed), suffix) {
+		return strings.TrimSpace(trimmed[:len(trimmed)-len(suffix)]), true
 	}
-	if strings.EqualFold(trimmed[len(trimmed)-len(JSONSuffix):], JSONSuffix) {
-		return strings.TrimSpace(trimmed[:len(trimmed)-len(JSONSuffix)]), true
-	}
+
 	return query, false
 }

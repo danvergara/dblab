@@ -89,3 +89,35 @@ func TestMySQLMetadataQueriesQuoteIdentifiers(t *testing.T) {
 	require.Equal(t, "SHOW INDEX FROM `order details`", query)
 	require.Empty(t, args)
 }
+
+// TestMetadataQueriesDoNotQuoteCatalogNames pins down why SQL Server and Oracle only sanitize the content query. Both
+// read the name as data in a catalog lookup rather than splintering it into the statement as an identifier, so quoting
+// it there would search for a name that includes the quotes.
+func TestMetadataQueriesDoNotQuoteCatalogNames(t *testing.T) {
+	table := TableRef{Schema: "my schema", Name: "order details"}
+
+	// SQL Server passes the name to OBJECT_ID as a string literal.
+	mssqlQuery, mssqlArgs, err := (&mssql{}).TableStructure(table)
+	require.NoError(t, err)
+	require.Contains(t, mssqlQuery, "OBJECT_ID('order details')")
+	require.Empty(t, mssqlArgs)
+	require.NotContains(t, mssqlQuery, "[order details]")
+
+	// SQL Server also binds names as values in the constraints, indexes and view-definition lookups.
+	mssqlQuery, mssqlArgs, err = (&mssql{}).Constraints(table)
+	require.NoError(t, err)
+	require.Contains(t, mssqlQuery, "@p1")
+	require.Contains(t, mssqlArgs, "order details")
+
+	// Oracle binds the upper-cased name against ALL_TAB_COLUMNS; quoting it would compare against a quoted value.
+	oracleQuery, oracleArgs, err := (&oracle{}).TableStructure(table)
+	require.NoError(t, err)
+	require.Contains(t, oracleQuery, "ALL_TAB_COLUMNS")
+	require.Contains(t, oracleArgs, "ORDER DETAILS")
+	require.NotContains(t, oracleQuery, `"ORDER DETAILS"`)
+
+	// Oracle folds an unquoted name to upper case, so the content query still needs the quotes to read back a name
+	// that was created with them.
+	require.Equal(t, `"my schema"."order details"`,
+		(&oracle{}).SanitizeIdentifier("my schema")+"."+(&oracle{}).SanitizeIdentifier("order details"))
+}
