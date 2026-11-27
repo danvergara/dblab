@@ -137,3 +137,21 @@ func TestPostgresViewDefinitionQuotesRegclassArgument(t *testing.T) {
 	require.Contains(t, query, "pg_get_viewdef($1::text::regclass, true)")
 	require.Equal(t, []any{`"public"."plainview"`}, args)
 }
+
+// TestOracleViewDefinitionBindsCatalogName pins the two things the ALL_VIEWS lookup has to get right. go-ora
+// binds the numbered markers the rest of the Oracle queries use and not "?", and the name has to reach the
+// catalog exactly as the caller read it, because Oracle stores a quoted name with the case it was written in
+// while it folds an unquoted one to upper case on its own.
+func TestOracleViewDefinitionBindsCatalogName(t *testing.T) {
+	query, args, err := (&oracle{}).GetViewDefinition(ViewRef{Schema: "SAKILA", Name: "view details"})
+	require.NoError(t, err)
+	require.Equal(t,
+		"SELECT TEXT AS view_definition FROM ALL_VIEWS WHERE OWNER = :1 AND VIEW_NAME = :2", query)
+	require.NotContains(t, query, "?")
+	require.Equal(t, []any{"SAKILA", "view details"}, args)
+
+	// The owner is bound folded to upper case, matching every other Oracle catalog lookup.
+	_, args, err = (&oracle{}).GetViewDefinition(ViewRef{Schema: "sakila", Name: "ORDINARY_VIEW"})
+	require.NoError(t, err)
+	require.Equal(t, []any{"SAKILA", "ORDINARY_VIEW"}, args)
+}
