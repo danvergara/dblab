@@ -121,3 +121,19 @@ func TestMetadataQueriesDoNotQuoteCatalogNames(t *testing.T) {
 	require.Equal(t, `"my schema"."order details"`,
 		(&oracle{}).SanitizeIdentifier("my schema")+"."+(&oracle{}).SanitizeIdentifier("order details"))
 }
+
+// TestPostgresViewDefinitionQuotesRegclassArgument pins the one metadata lookup that cannot bind a bare name: the
+// regclass cast parses its argument as an identifier expression, so a name with a space only resolves when the
+// bound literal already carries the quotes.
+func TestPostgresViewDefinitionQuotesRegclassArgument(t *testing.T) {
+	query, args, err := (&postgres{}).GetViewDefinition(ViewRef{Schema: "my schema", Name: "view details"})
+	require.NoError(t, err)
+	require.Contains(t, query, "pg_get_viewdef($1::text::regclass, true)")
+	require.Equal(t, []any{`"my schema"."view details"`}, args)
+
+	// Space-free names keep the shape they had before the quoting was added.
+	query, args, err = (&postgres{}).GetViewDefinition(ViewRef{Schema: "public", Name: "plainview"})
+	require.NoError(t, err)
+	require.Contains(t, query, "pg_get_viewdef($1::text::regclass, true)")
+	require.Equal(t, []any{`"public"."plainview"`}, args)
+}

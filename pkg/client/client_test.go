@@ -117,7 +117,9 @@ func (suite *ClientTestSuite) SetupSuite() {
 
 		suite.host, err = mssqlContainer.Host(suite.ctx)
 		require.NoError(suite.T(), err)
-		cs, err := mssqlContainer.ConnectionString(suite.ctx, "tls=skip-verify") //, "Database=sakila")
+		// The container publishes no default database beyond master, so the setup
+		// handle has to name the same database the client under test connects to.
+		cs, err := mssqlContainer.ConnectionString(suite.ctx, "tls=skip-verify", "database="+suite.dbName)
 		require.NoError(suite.T(), err)
 		mapped, err := mssqlContainer.MappedPort(suite.ctx, "1433")
 		require.NoError(suite.T(), err)
@@ -391,7 +393,11 @@ func (suite *ClientTestSuite) TestTableAndViewContentQuotesIdentifiers() {
 	viewMetadata, err := c.ViewMetadata(viewRef)
 	suite.Require().NoError(err)
 	suite.Equal([][]string{{"1"}}, viewMetadata.TableContent.Rows)
-	suite.NotEmpty(viewMetadata.ViewDef.Rows)
+	suite.Require().NotEmpty(viewMetadata.ViewDef.Rows)
+	// A NULL definition still comes back as one row holding "<nil>", so the text itself has to be
+	// checked. Every driver renders the view body with the table it selects from.
+	suite.Require().NotEmpty(viewMetadata.ViewDef.Rows[0])
+	suite.Contains(viewMetadata.ViewDef.Rows[0][0], tableName)
 }
 
 func (suite *ClientTestSuite) TestConstraints() {
