@@ -37,6 +37,10 @@ func newPostgres(dbName, schema string, db *sqlx.DB) *postgres {
 	return &p
 }
 
+func (p *postgres) SanitizeIdentifier(name string) string {
+	return quoteDoubleQuotedIdentifier(name)
+}
+
 // TableStructure returns a query string to get all the relevant information of a given table,
 // under a schema.
 func (p *postgres) TableStructure(table TableRef) (string, []any, error) {
@@ -185,9 +189,13 @@ func (p *postgres) Catalog(ctx context.Context) (*DBNode, error) {
 // GetViewDefinition method returns the SQL definition of a given view.
 func (p *postgres) GetViewDefinition(view ViewRef) (string, []any, error) {
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+	// A regclass cast parses the text it is given as an identifier expression,
+	// so the view has to reach it with its schema and name already quoted.
+	// The quoted name is still passed as a bound parameter, not spliced in.
+	relation := fmt.Sprintf("%s.%s", p.SanitizeIdentifier(view.Schema), p.SanitizeIdentifier(view.Name))
 	query, args, err := psql.
 		Select().
-		Column(sq.Expr("pg_get_viewdef(?::text::regclass, true) AS view_definition", fmt.Sprintf("%s.%s", view.Schema, view.Name))).
+		Column(sq.Expr("pg_get_viewdef(?::text::regclass, true) AS view_definition", relation)).
 		ToSql()
 	if err != nil {
 		return "", nil, err

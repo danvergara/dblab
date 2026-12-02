@@ -43,6 +43,10 @@ func newOracle(dbName, schema string, db *sqlx.DB) *oracle {
 	return &o
 }
 
+func (o *oracle) SanitizeIdentifier(name string) string {
+	return quoteDoubleQuotedIdentifier(name)
+}
+
 // TableStructure returns a query string to get all the relevant information of a given table.
 func (o *oracle) TableStructure(table TableRef) (string, []any, error) {
 	var query sq.SelectBuilder
@@ -179,13 +183,17 @@ func (o *oracle) Catalog(ctx context.Context) (*DBNode, error) {
 
 // GetViewDefinition method returns the SQL definition of a given view.
 func (o *oracle) GetViewDefinition(view ViewRef) (string, []any, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Question)
+	// go-ora only binds the numbered markers every other Oracle query in this file emits.
+	psql := sq.StatementBuilder.PlaceholderFormat(sq.Colon)
 	query, args, err := psql.
 		Select("TEXT AS view_definition").
 		From("ALL_VIEWS").
 		Where(sq.Eq{
-			"OWNER":     strings.ToUpper(view.Schema),
-			"VIEW_NAME": strings.ToUpper(view.Name),
+			"OWNER": strings.ToUpper(view.Schema),
+			// Oracle keeps a quoted name exactly as it was written, so the catalog only holds
+			// the name the caller already has. The owner is not quoted, which is why it is
+			// folded to the upper case the catalog stores.
+			"VIEW_NAME": view.Name,
 		}).
 		ToSql()
 
