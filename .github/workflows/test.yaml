@@ -8,17 +8,17 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
-        goVer: ['1.26']
+        goVer: ['1.27']
     # Defines the platform for each test run.
     runs-on: ${{ matrix.os }}
     steps:
       # Checks out our code locally so we can work with the files.
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # The steps that will be run through for each version and platform combination.
       - name: Set up Go ${{ matrix.goVer }}
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.goVer }}
           cache: true
@@ -32,15 +32,15 @@ jobs:
     steps:
       # Checks out our code locally so we can work with the files.
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # Installs go using a single version.
       - name: Install Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.26'
+          go-version: '1.27'
           cache: false
       - name: Run linters
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.10
+          version: v2.15

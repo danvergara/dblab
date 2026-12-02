@@ -207,26 +207,26 @@ func newSyntaxTheme(fg, keyword, str, num, comment color.Color) (SQLTheme, JSONT
 	cComment := hex(comment)
 
 	return SQLTheme{
-			Background:    cFg,
-			Comment:       cComment + " italic",
-			Error:         red + " bold",
-			Keyword:       cKw + " bold",
-			LiteralNumber: cNum,
-			LiteralString: cStr,
-			Name:          cFg,
-			NameBuiltin:   cKw + " bold",
-			Operator:      cFg,
-			Punctuation:   cFg,
-		}, JSONTheme{
-			Background:          cFg,
-			Punctuation:         cFg,
-			Error:               red + " bold",
-			KeywordConstant:     cNum + " bold",
-			LiteralNumber:       cNum,
-			LiteralString:       cStr,
-			LiteralStringDouble: cStr,
-			NameTag:             cKw + " bold",
-		}
+		Background:    cFg,
+		Comment:       cComment + " italic",
+		Error:         red + " bold",
+		Keyword:       cKw + " bold",
+		LiteralNumber: cNum,
+		LiteralString: cStr,
+		Name:          cFg,
+		NameBuiltin:   cKw + " bold",
+		Operator:      cFg,
+		Punctuation:   cFg,
+	}, JSONTheme{
+		Background:          cFg,
+		Punctuation:         cFg,
+		Error:               red + " bold",
+		KeywordConstant:     cNum + " bold",
+		LiteralNumber:       cNum,
+		LiteralString:       cStr,
+		LiteralStringDouble: cStr,
+		NameTag:             cKw + " bold",
+	}
 }
 
 func GetTheme(theme string) Theme {
