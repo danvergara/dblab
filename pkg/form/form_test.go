@@ -28,6 +28,13 @@ func TestIsEmpty(t *testing.T) {
 			wanted: true,
 		},
 		{
+			name: "ignoring theme",
+			given: command.Options{
+				Theme: "cyberpunk",
+			},
+			wanted: true,
+		},
+		{
 			name: "not empty",
 			given: command.Options{
 				Driver: "postgres",
