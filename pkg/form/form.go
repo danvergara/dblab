@@ -387,7 +387,7 @@ func Run() (command.Options, error) {
 	return opts, nil
 }
 
-// IsEmpty checks if the given options objects is empty.
+// IsEmpty checks if the given options objects are empty.
 func IsEmpty(opts command.Options) bool {
 	return cmp.Equal(
 		opts,
@@ -406,6 +406,7 @@ func IsEmpty(opts command.Options) bool {
 			"SSLVerify",
 			"Wallet",
 			"TrustServerCertificate",
+			"Theme",
 		),
 	)
 }
