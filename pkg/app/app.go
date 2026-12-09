@@ -16,7 +16,7 @@ type App struct {
 }
 
 // New bootstrap a new application.
-func New(opts command.Options, km keys.KeyMap) (*App, error) {
+func New(opts command.Options, km keys.KeyMap, icons map[string]string) (*App, error) {
 	var sc *sshdb.SSHConfig
 
 	if opts.SSHHost != "" {
@@ -41,7 +41,7 @@ func New(opts command.Options, km keys.KeyMap) (*App, error) {
 		return nil, err
 	}
 
-	m, err := bubbletui.NewModel(c, km, bubbletui.GetTheme(opts.Theme))
+	m, err := bubbletui.NewModel(c, km, bubbletui.GetTheme(opts.Theme), icons)
 	if err != nil {
 		return nil, err
 	}

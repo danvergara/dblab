@@ -51,6 +51,7 @@ type SidebarViewport struct {
 	searching bool
 	dump      io.Writer
 	theme     SidebarTheme
+	icons     map[string]string
 }
 
 type DBGraphTreeBuilderProvider struct{}
@@ -66,7 +67,7 @@ func (d *DBGraphTreeBuilderProvider) Children(do *client.DBNode) []*client.DBNod
 	return do.Children
 }
 
-func NewSidebarViewport(ctx context.Context, c *client.Client, km keys.SidebarKeyMap, theme SidebarTheme) (SidebarViewport, error) {
+func NewSidebarViewport(ctx context.Context, c *client.Client, km keys.SidebarKeyMap, theme SidebarTheme, icons map[string]string) (SidebarViewport, error) {
 	var dump *os.File
 	if _, ok := os.LookupEnv("DBLAB_DEBUG"); ok {
 		var err error
@@ -81,6 +82,7 @@ func NewSidebarViewport(ctx context.Context, c *client.Client, km keys.SidebarKe
 		keyMap: km,
 		dump:   dump,
 		theme:  theme,
+		icons:  icons,
 	}
 
 	svp.sidebarViewport = viewport.New(viewport.WithHeight(0), viewport.WithWidth(0))
@@ -95,7 +97,7 @@ func NewSidebarViewport(ctx context.Context, c *client.Client, km keys.SidebarKe
 		ctx,
 		[]*client.DBNode{root},
 		&DBGraphTreeBuilderProvider{},
-		treeview.WithProvider(createCyberpunkProvider(svp.theme.TextFg, svp.theme.FocusedTextFg, svp.theme.FocusedTextBg, svp.theme.FocusedTextBorderFg)),
+		treeview.WithProvider(createCyberpunkProvider(svp.theme.TextFg, svp.theme.FocusedTextFg, svp.theme.FocusedTextBg, svp.theme.FocusedTextBorderFg, svp.icons)),
 	)
 	if err != nil {
 		return svp, err
@@ -283,7 +285,7 @@ func (s *SidebarViewport) updateGraph() tea.Cmd {
 			ctx,
 			[]*client.DBNode{root},
 			&DBGraphTreeBuilderProvider{},
-			treeview.WithProvider(createCyberpunkProvider(s.theme.TextFg, s.theme.FocusedTextFg, s.theme.FocusedTextBg, s.theme.FocusedTextBorderFg)),
+			treeview.WithProvider(createCyberpunkProvider(s.theme.TextFg, s.theme.FocusedTextFg, s.theme.FocusedTextBg, s.theme.FocusedTextBorderFg, s.icons)),
 		)
 		if err != nil {
 			return updateGraphErrMsg{err}
@@ -296,12 +298,12 @@ func (s *SidebarViewport) updateGraph() tea.Cmd {
 	}
 }
 
-func createCyberpunkProvider(textForeground, focusedTitleForeground, focusedTitleBackground, focusedTextBorderForeground color.Color) *treeview.DefaultNodeProvider[*client.DBNode] {
+func createCyberpunkProvider(textForeground, focusedTitleForeground, focusedTitleBackground, focusedTextBorderForeground color.Color, icons map[string]string) *treeview.DefaultNodeProvider[*client.DBNode] {
 	// Icons for database objects.
-	databaseIconRule := treeview.WithIconRule(dbObjectHasType("database"), getIcon("database"))
-	schemaIconRule := treeview.WithIconRule(dbObjectHasType("schema"), getIcon("schema"))
-	tableIconRule := treeview.WithIconRule(dbObjectHasType("table"), getIcon("table"))
-	viewIconRule := treeview.WithIconRule(dbObjectHasType("view"), getIcon("view"))
+	databaseIconRule := treeview.WithIconRule(dbObjectHasType("database"), icons["database"])
+	schemaIconRule := treeview.WithIconRule(dbObjectHasType("schema"), icons["schema"])
+	tableIconRule := treeview.WithIconRule(dbObjectHasType("table"), icons["table"])
+	viewIconRule := treeview.WithIconRule(dbObjectHasType("view"), icons["view"])
 
 	return treeview.NewDefaultNodeProvider(
 		databaseIconRule,
