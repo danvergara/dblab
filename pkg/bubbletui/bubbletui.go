@@ -142,12 +142,14 @@ type Model struct {
 	cancelQuery context.CancelFunc
 
 	theme Theme
+
+	icons map[string]string
 }
 
 // NewModel returns a pointer to the main dblab bubbletea model.
 // It also buids the sub-models, along with styling and the app title.
 // If DBLAB_DEBUG is set, the constructor function will create a messages.log file to log bubbletui events.
-func NewModel(c *client.Client, km keys.KeyMap, theme Theme) (*Model, error) {
+func NewModel(c *client.Client, km keys.KeyMap, theme Theme, icons map[string]string) (*Model, error) {
 	var dump *os.File
 	if _, ok := os.LookupEnv("DBLAB_DEBUG"); ok {
 		var err error
@@ -161,7 +163,7 @@ func NewModel(c *client.Client, km keys.KeyMap, theme Theme) (*Model, error) {
 	registerSQLSyntax(theme.SQL)
 
 	ctx := context.Background()
-	svp, err := NewSidebarViewport(ctx, c, km.Sidebar, theme.Sidebar)
+	svp, err := NewSidebarViewport(ctx, c, km.Sidebar, theme.Sidebar, icons)
 	if err != nil {
 		return nil, err
 	}
@@ -196,6 +198,7 @@ func NewModel(c *client.Client, km keys.KeyMap, theme Theme) (*Model, error) {
 		queryHistory:    NewHistoryModel(theme.Modal),
 		fullScreen:      false,
 		theme:           theme,
+		icons:           icons,
 	}
 
 	return m, nil
