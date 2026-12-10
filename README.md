@@ -30,6 +30,7 @@ __Interactive client for PostgreSQL, MySQL, SQLite3, Oracle and SQL Server.__
     - [SSH Tunnel](#ssh-tunnel)
     - [Configuration](#configuration)
         - [Key bindings configuration](#key-bindings-configuration)
+        - [Custom icons configuration](#custom-icons-configuration)
     - [Connection Profiles](#connection-profiles)
     - [Themes](#themes)
 - [Navigation](#navigation)
@@ -73,6 +74,7 @@ application to work with local or remote PostgreSQL/MySQL/SQLite3/Oracle/SQL Ser
 - Full-screen mode: press <kbd>alt+f</kbd> to expand the focused query editor or result set panel to fill the terminal; press <kbd>Esc</kbd> to exit.
 - Per-panel key bindings: the query editor, the sidebar tree, the result set panel and the panel navigation each have their own section in `.dblab.yaml`, so every panel can be rebound independently.
 - Customizable themes: choose from `cyberpunk` (default), `catppuccin`, `tokyonight`, `gruvbox`, `nord`, `dracula`, `monokai`, and `onedark` using the `--theme` flag or the configuration file.
+- Customizable icons: customize the sidebar tree icons for databases, schemas, tables, and views in `.dblab.yaml` (using Nerd Font glyphs, emojis, or plain text) and load them with the `--icons` flag.
 
 ## Installation
 
@@ -126,6 +128,7 @@ Flags:
       --encrypt string                    [strict|disable|false|true] whether data sent between client and server is encrypted
   -h, --help                              help for dblab
       --host string                       Server host name or IP
+      --icons                             Get the custom icons definitions from the config file (default locations are: current directory, $HOME/.dblab.yaml or $XDG_CONFIG_HOME/.dblab.yaml)
       --limit uint                        Size of the result set for the table content query (should be greater than zero, otherwise the app will error out) (default 100)
       --pass string                       Password for user
       --port string                       Server port
@@ -353,6 +356,28 @@ The old top-level fields are no longer read: if your config still sets them, tho
 
 The previously deprecated top-level `execute-query` field is gone as well — use `execute-query` under `keybindings.editor`.
 
+#### Custom icons configuration
+
+The sidebar tree icons for database objects can be customized through the `icons` section of the `.dblab.yaml` file. By default, custom icons are not loaded from the config file, so pass the `--icons` flag to enable them (this is a persistent flag, so it works with both `dblab` and `dblab connect`):
+
+```sh
+$ dblab --config --icons
+$ dblab connect --icons
+```
+
+The supported keys and their built-in defaults are:
+
+| Key | Object type | Default |
+|-----|-------------|---------|
+| `database` | Database node | `⛃` |
+| `schema` | Schema node | `📁` |
+| `table` | Table node | `📋` |
+| `view` | View node | `📑` |
+
+Each value can be any string — Nerd Font Unicode escapes (such as `"\ueace"`), emojis, or plain text characters (such as `"D"`, `"S"`, `"T"`, `"V"`).
+
+> **Note:** When `--icons` is enabled, the `icons` map from `.dblab.yaml` replaces the built-in defaults rather than merging with them. Define all four keys (`database`, `schema`, `table`, `view`) if you want an icon displayed for every object type; omitting a key leaves that object type without an icon.
+
 #### .dblab.yaml example
 
 ```yaml
@@ -428,6 +453,12 @@ database:
 limit: 50
 # application theme: cyberpunk, catppuccin, tokyonight, gruvbox, nord, dracula, monokai, onedark
 theme: "cyberpunk"
+# custom sidebar tree icons (loaded when passing --icons; supports Nerd Font escapes, emojis, or plain text)
+icons:
+  database: "\ueace"
+  schema: "\ued75"
+  table: "\uebb7"
+  view: "\uea70"
 keybindings:
   help: '?'
   quit: 'ctrl+c'
