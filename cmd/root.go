@@ -193,7 +193,7 @@ func init() {
 		BoolVarP(&keybindings, "keybindings", "k", false, "Get the keybindings configuration from the config file (default locations are: current directory, $HOME/.dblab.yaml or $XDG_CONFIG_HOME/.dblab.yaml)")
 	// icons
 	rootCmd.PersistentFlags().
-		BoolVarP(&icons, "icons", "", false, "Get the custom icons defintions from the config file (default locations are: current directory, $HOME/.dblab.yaml or $XDG_CONFIG_HOME/.dblab.yaml)")
+		BoolVarP(&icons, "icons", "", false, "Get the custom icons definitions from the config file (default locations are: current directory, $HOME/.dblab.yaml or $XDG_CONFIG_HOME/.dblab.yaml)")
 
 	// save-as flag.
 	rootCmd.PersistentFlags().StringVar(&saveAs, "save-as", "", "Database profile name to reuse later without the need to type the connection parameters again")
