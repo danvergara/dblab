@@ -206,3 +206,7 @@ func (m *mysql) Schemas() (string, []any, error) {
 func (m *mysql) SetCurrentSchemaQuery(schema string) string { return "" }
 
 func (m *mysql) GetCurrentSchemaQuery() string { return "" }
+
+func (m *mysql) GetReadOnlyQuery() string {
+	return "SET SESSION transaction_read_only = 1;"
+}

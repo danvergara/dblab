@@ -329,3 +329,7 @@ func (p *postgres) SetCurrentSchemaQuery(schema string) string {
 func (p *postgres) GetCurrentSchemaQuery() string {
 	return "SELECT current_schema();"
 }
+
+func (p *postgres) GetReadOnlyQuery() string {
+	return "SET SESSION default_transaction_read_only = 'on';"
+}

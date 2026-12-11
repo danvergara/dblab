@@ -323,3 +323,5 @@ func (m *mssql) Schemas() (string, []any, error) {
 func (m *mssql) SetCurrentSchemaQuery(schema string) string { return "" }
 
 func (m *mssql) GetCurrentSchemaQuery() string { return "" }
+
+func (m *mssql) GetReadOnlyQuery() string { return "" }
