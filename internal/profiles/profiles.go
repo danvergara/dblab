@@ -35,7 +35,7 @@ func ReadProfiles(baseDir string) (map[string]command.Options, error) {
 	var cfg Config
 	if len(data) > 0 {
 		if err := json.Unmarshal(data, &cfg); err != nil {
-			return nil, nil
+			return nil, err
 		}
 	}
 
