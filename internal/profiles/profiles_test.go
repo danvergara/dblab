@@ -1,6 +1,9 @@
 package profiles
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/danvergara/dblab/pkg/command"
@@ -10,6 +13,17 @@ import (
 
 func saveTestProfile(basedDir, name string, profile command.Options) {
 	_ = SaveProfile(basedDir, name, profile)
+}
+
+func TestReadProfilesMalformedJSON(t *testing.T) {
+	baseDir := t.TempDir()
+	profileDir := filepath.Join(baseDir, "dblab")
+	require.NoError(t, os.Mkdir(profileDir, 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(profileDir, "dblab.json"), []byte(`{"profiles":`), 0600))
+
+	_, err := ReadProfiles(baseDir)
+	var syntaxErr *json.SyntaxError
+	require.ErrorAs(t, err, &syntaxErr)
 }
 
 func TestSaveProfile(t *testing.T) {
