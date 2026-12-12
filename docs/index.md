@@ -39,6 +39,7 @@ application to work with local or remote PostgreSQL/MySQL/SQLite3/Oracle/SQL Ser
   * Built-in help modal: press `?` to display a help overlay showing all available key bindings; press `Esc` to dismiss it.  
   * Full-screen mode: press `alt+f` to expand the focused query editor or result set panel to fill the terminal; press `Esc` to exit.  
   * Customizable themes: choose from `cyberpunk` (default), `catppuccin`, `tokyonight`, `gruvbox`, `nord`, `dracula`, `monokai`, and `onedark` using the `--theme` flag or configuration file.  
+  * Customizable icons: customize the sidebar tree icons for databases, schemas, tables, and views in `.dblab.yaml` (using Nerd Font glyphs, emojis, or plain text) and load them with the `--icons` flag.  
 
 ## Installation
 

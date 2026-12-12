@@ -110,6 +110,42 @@ The supported themes are:
 
 You can also override the configured theme when starting the application by passing the `--theme <name>` CLI flag.
 
+### Custom icons
+
+You can customize the icons shown in the sidebar tree for databases, schemas, tables, and views by adding an `icons` section at the root level of your `.dblab.yaml` file:
+
+```{ .yaml .copy }
+icons:
+  database: "\ueace"
+  schema: "\ued75"
+  table: "\uebb7"
+  view: "\uea70"
+```
+
+The supported keys and their built-in defaults are:
+
+| Key | Object type | Default |
+|-----|-------------|---------|
+| `database` | Database node | `⛃` |
+| `schema` | Schema node | `📁` |
+| `table` | Table node | `📋` |
+| `view` | View node | `📑` |
+
+Each value can be a Nerd Font Unicode escape (as in the example above), an emoji, or plain text (e.g. `"D"`, `"S"`, `"T"`, `"V"`).
+
+By default, custom icons are not loaded from the config file. Pass the `--icons` flag to enable them (works with both `dblab` and `dblab connect`):
+
+```{ .sh .copy }
+dblab --config --icons
+```
+```{ .sh .copy }
+dblab connect --icons
+```
+
+!!! note
+
+    When `--icons` is enabled, the `icons` section from `.dblab.yaml` replaces the built-in defaults rather than merging with them. Define all four keys (`database`, `schema`, `table`, `view`) if you want an icon displayed for every object type; omitting a key leaves that object type without an icon.
+
 ### Key bindings
 
 Key bindings can also be configured through the `.dblab.yaml` file. There is a field called `keybindings` where you can customize the default shortcuts. By default, the keybindings are not loaded from the config file, so you need to use the `--keybindings` or `-k` flag to load them.
