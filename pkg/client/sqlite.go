@@ -30,9 +30,14 @@ func newSQLite(dbName string, db *sqlx.DB) *sqlite {
 	return &s
 }
 
+// SanitizeIdentifier quotes an identifier the way SQLite expects it.
+func (s *sqlite) SanitizeIdentifier(name string) string {
+	return quoteDoubleQuotedIdentifier(name)
+}
+
 // TableStructure returns a query string to retrieve all the relevant information of a given table.
 func (s *sqlite) TableStructure(table TableRef) (string, []any, error) {
-	query := fmt.Sprintf("PRAGMA table_info(%s);", table.Name)
+	query := fmt.Sprintf("PRAGMA table_info(%s);", s.SanitizeIdentifier(table.Name))
 	return query, nil, nil
 }
 
@@ -58,7 +63,7 @@ func (s *sqlite) Constraints(table TableRef) (string, []any, error) {
 
 // Indexes returns a query to get all the indexes of a table.
 func (s *sqlite) Indexes(table TableRef) (string, []any, error) {
-	query := fmt.Sprintf(`PRAGMA index_list(%s);`, table.Name)
+	query := fmt.Sprintf(`PRAGMA index_list(%s);`, s.SanitizeIdentifier(table.Name))
 
 	return query, nil, nil
 }

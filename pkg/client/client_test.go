@@ -117,7 +117,9 @@ func (suite *ClientTestSuite) SetupSuite() {
 
 		suite.host, err = mssqlContainer.Host(suite.ctx)
 		require.NoError(suite.T(), err)
-		cs, err := mssqlContainer.ConnectionString(suite.ctx, "tls=skip-verify") //, "Database=sakila")
+		// The container publishes no default database beyond master, so the setup
+		// handle has to name the same database the client under test connects to.
+		cs, err := mssqlContainer.ConnectionString(suite.ctx, "tls=skip-verify", "database="+suite.dbName)
 		require.NoError(suite.T(), err)
 		mapped, err := mssqlContainer.MappedPort(suite.ctx, "1433")
 		require.NoError(suite.T(), err)
@@ -339,6 +341,63 @@ func (suite *ClientTestSuite) TestTableContent() {
 	suite.Len(r, int(opts.Limit))
 	suite.Len(co, 4)
 	suite.NoError(err)
+}
+
+func (suite *ClientTestSuite) TestTableAndViewContentQuotesIdentifiers() {
+	const tableName = "order details"
+	const viewName = "view details"
+
+	var tableRef TableRef
+	var viewRef ViewRef
+	var quotedTable string
+	var quotedView string
+	tableType := "INTEGER"
+
+	switch suite.driver {
+	case drivers.Postgres:
+		schema := "public"
+		quotedSchema := quoteDoubleQuotedIdentifier(schema)
+		quotedTable = quotedSchema + "." + quoteDoubleQuotedIdentifier(tableName)
+		quotedView = quotedSchema + "." + quoteDoubleQuotedIdentifier(viewName)
+		tableRef = TableRef{Schema: schema, Name: tableName}
+		viewRef = ViewRef{Schema: schema, Name: viewName}
+	case drivers.MySQL:
+		quotedTable = quoteMySQLIdentifier(tableName)
+		quotedView = quoteMySQLIdentifier(viewName)
+		tableRef = TableRef{Name: tableName}
+		viewRef = ViewRef{Name: viewName}
+		tableType = "INT"
+	case drivers.SQLServer:
+		schema := "dbo"
+		quotedSchema := quoteMSSQLIdentifier(schema)
+		quotedTable = quotedSchema + "." + quoteMSSQLIdentifier(tableName)
+		quotedView = quotedSchema + "." + quoteMSSQLIdentifier(viewName)
+		tableRef = TableRef{Schema: schema, Name: tableName}
+		viewRef = ViewRef{Schema: schema, Name: viewName}
+	default:
+		suite.T().Skipf("quoted identifier integration test unsupported for %q", suite.driver)
+	}
+
+	_, err := suite.db.Exec(fmt.Sprintf("CREATE TABLE %s (id %s)", quotedTable, tableType))
+	suite.Require().NoError(err)
+	_, err = suite.db.Exec(fmt.Sprintf("INSERT INTO %s (id) VALUES (1)", quotedTable))
+	suite.Require().NoError(err)
+	_, err = suite.db.Exec(fmt.Sprintf("CREATE VIEW %s AS SELECT id FROM %s", quotedView, quotedTable))
+	suite.Require().NoError(err)
+
+	c, err := New(suite.connOptions())
+	suite.Require().NoError(err)
+	tableMetadata, err := c.Metadata(tableRef)
+	suite.Require().NoError(err)
+	suite.Equal([][]string{{"1"}}, tableMetadata.TableContent.Rows)
+	viewMetadata, err := c.ViewMetadata(viewRef)
+	suite.Require().NoError(err)
+	suite.Equal([][]string{{"1"}}, viewMetadata.TableContent.Rows)
+	suite.Require().NotEmpty(viewMetadata.ViewDef.Rows)
+	// A NULL definition still comes back as one row holding "<nil>", so the text itself has to be
+	// checked. Every driver renders the view body with the table it selects from.
+	suite.Require().NotEmpty(viewMetadata.ViewDef.Rows[0])
+	suite.Contains(viewMetadata.ViewDef.Rows[0][0], tableName)
 }
 
 func (suite *ClientTestSuite) TestConstraints() {
