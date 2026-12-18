@@ -34,7 +34,7 @@ const (
 	cyberGreen     = "#39FF14" // High-visibility neon green
 	hiMagenta      = "#FF00FF" // High-visibility Magenta
 	mutedGreen     = "#2ECC71" // Softer green for standard text
-	neonPurple     = "#BF40BF" // Bright purple for highlights
+	NeonPurple     = "#BF40BF" // Bright purple for highlights
 	darkPurple     = "#4B0082" // Off-white for readability
 	deepGreen      = "#116800" // Japanese Laurel
 	greenishYellow = "#a2cb27" // Lime green
@@ -55,7 +55,7 @@ var (
 	cyberGreenColor = lipgloss.Color(cyberGreen)
 	hiMagentaColor  = lipgloss.Color(hiMagenta)
 	mutedGreenColor = lipgloss.Color(mutedGreen)
-	neonPurpleColor = lipgloss.Color(neonPurple)
+	neonPurpleColor = lipgloss.Color(NeonPurple)
 	darkPurpleColor = lipgloss.Color(darkPurple)
 	whiteColor      = lipgloss.Color(white)
 	blackColor      = lipgloss.Color(black)
@@ -729,7 +729,7 @@ func cyberPunkTheme() Theme {
 			LiteralNumber: neonOrange,
 			LiteralString: cyberGreen,
 			Name:          mutedGreen,
-			NameBuiltin:   neonPurple + " bold",
+			NameBuiltin:   NeonPurple + " bold",
 			Operator:      platinum,
 			Punctuation:   platinum,
 		},
@@ -737,8 +737,8 @@ func cyberPunkTheme() Theme {
 			NameTag:             hiMagenta + " bold",
 			LiteralStringDouble: cyberGreen,
 			LiteralString:       cyberGreen,
-			LiteralNumber:       neonPurple,
-			KeywordConstant:     neonPurple + " bold",
+			LiteralNumber:       NeonPurple,
+			KeywordConstant:     NeonPurple + " bold",
 			Punctuation:         platinum,
 			Error:               red + " bold",
 			Background:          platinum,
