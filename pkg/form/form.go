@@ -1,7 +1,9 @@
 package form
 
 import (
+	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
@@ -11,14 +13,77 @@ import (
 
 const (
 	defaultLimit = 100
+	formMaxWidth = 54
+	borderColor  = "#BF40BF"
 )
+
+type model struct {
+	form   *huh.Form
+	width  int
+	height int
+}
+
+func (m *model) Init() tea.Cmd {
+	return m.form.Init()
+}
+
+func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if ws, ok := msg.(tea.WindowSizeMsg); ok {
+		m.width = ws.Width
+		m.height = ws.Height
+		if w := min(formMaxWidth, m.width-6); w > 0 {
+			m.form.WithWidth(w)
+		}
+	}
+
+	f, cmd := m.form.Update(msg)
+	if updated, ok := f.(*huh.Form); ok {
+		m.form = updated
+	}
+
+	if m.form.State == huh.StateCompleted || m.form.State == huh.StateAborted {
+		return m, tea.Quit
+	}
+
+	return m, cmd
+}
+
+func (m *model) View() tea.View {
+	var v tea.View
+	v.AltScreen = true
+
+	if m.form.State == huh.StateCompleted || m.form.State == huh.StateAborted {
+		return v
+	}
+
+	boxStyle := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color(borderColor)).
+		Padding(1, 2)
+
+	content := lipgloss.Place(
+		m.width,
+		m.height,
+		lipgloss.Center,
+		lipgloss.Center,
+		boxStyle.Render(m.form.View()),
+	)
+	v.SetContent(content)
+	return v
+}
 
 // Run runs the menus programs to introduced the required data to connect with a database.
 func Run() (command.Options, error) {
 	var opts command.Options
-	form := BuildForm(&opts)
-	if err := form.Run(); err != nil {
+	m := &model{
+		form: BuildForm(&opts).WithWidth(formMaxWidth),
+	}
+
+	if _, err := tea.NewProgram(m).Run(); err != nil {
 		return command.Options{}, err
+	}
+	if m.form.State == huh.StateAborted {
+		return command.Options{}, huh.ErrUserAborted
 	}
 	if opts.Limit == 0 {
 		opts.Limit = defaultLimit
