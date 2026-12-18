@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/danvergara/dblab/pkg/bubbletui"
 	"github.com/danvergara/dblab/pkg/command"
 	"github.com/danvergara/dblab/pkg/drivers"
 )
@@ -14,7 +15,6 @@ import (
 const (
 	defaultLimit = 100
 	formMaxWidth = 54
-	borderColor  = "#BF40BF"
 )
 
 type model struct {
@@ -58,7 +58,7 @@ func (m *model) View() tea.View {
 
 	boxStyle := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color(borderColor)).
+		BorderForeground(lipgloss.Color(bubbletui.NeonPurple)).
 		Padding(1, 2)
 
 	content := lipgloss.Place(
