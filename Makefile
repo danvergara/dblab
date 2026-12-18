@@ -181,6 +181,11 @@ stop-ssh:
 form: build
 	./dblab
 
+.PHONY: vhs
+## vhs: Builds dblab and generates the demo GIF using VHS
+vhs: build
+	PATH="$(CURDIR):$$PATH" vhs dblab.tape
+
 .PHONY: help
 ## help: Prints this help message
 help:
