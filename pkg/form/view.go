@@ -2,146 +2,192 @@ package form
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
+	"charm.land/huh/v2"
+	"github.com/danvergara/dblab/pkg/command"
 	"github.com/danvergara/dblab/pkg/drivers"
 )
 
-func driverView(m *Model) string {
-	// The header.
-	s := "Select the database driver:"
-	var choices strings.Builder
-	// Iterate over the drivers.
-	for i, driver := range m.drivers {
-		fmt.Fprintf(&choices, "%s\n", checkbox(driver, m.cursor == i))
-	}
-
-	return fmt.Sprintf("%s\n\n%s", s, choices.String())
+type fileURIValue struct {
+	target *string
 }
 
-func standardView(m *Model) string {
-	var s strings.Builder
-	s.WriteString("Introduce the connection params:\n\n")
-
-	inputs := viewInputs(m)
-
-	for i := range inputs {
-		s.WriteString(inputs[i])
-		if i < len(inputs)-1 {
-			s.WriteString("\n")
-		}
-	}
-
-	s.WriteString("\n")
-	return s.String()
+func (f *fileURIValue) Get() string {
+	return strings.TrimPrefix(*f.target, "file:")
 }
 
-func viewInputs(m *Model) []string {
-	var inputs []string
-
-	switch m.driver {
-	case drivers.SQLite:
-		inputs = []string{
-			m.filePathInput.View(),
-			m.limitInput.View(),
-		}
-	case drivers.PostgreSQL, drivers.Postgres, drivers.SQLServer, drivers.Oracle:
-		inputs = []string{
-			m.hostInput.View(),
-			m.portInput.View(),
-			m.userInput.View(),
-			m.passwordInput.View(),
-			m.schemaInput.View(),
-			m.databaseInput.View(),
-			m.limitInput.View(),
-		}
-	case drivers.MySQL:
-		inputs = []string{
-			m.hostInput.View(),
-			m.portInput.View(),
-			m.userInput.View(),
-			m.passwordInput.View(),
-			m.databaseInput.View(),
-			m.limitInput.View(),
-		}
+func (f *fileURIValue) Set(v string) {
+	v = strings.TrimSpace(v)
+	if v != "" && !strings.HasPrefix(v, "file:") {
+		v = "file:" + v
 	}
-
-	return inputs
+	*f.target = v
 }
 
-func sslView(m *Model) string {
-	var sslModes []string
-
-	switch m.driver {
-	case drivers.Postgres:
-		sslModes = m.postgreSQLSSLModes
-	case drivers.MySQL:
-		sslModes = m.mySQLSSLModes
-	case drivers.Oracle:
-		sslModes = m.oracleSSLModes
-	case drivers.SQLite:
-		sslModes = m.sqliteSSLModes
-	case drivers.SQLServer:
-		sslModes = m.sqlServerSSLModes
-	default:
-		sslModes = m.postgreSQLSSLModes
-	}
-
-	// The header.
-	s := "\nSelect the ssl mode (just press enter if you selected sqlite3):"
-	var choices strings.Builder
-	// Iterate over the driver.
-	for i, mode := range sslModes {
-		fmt.Fprintf(&choices, "%s\n", checkbox(mode, m.cursor == i))
-	}
-
-	return fmt.Sprintf("%s\n\n%s", s, choices.String())
+type limitAccessor struct {
+	target *uint
 }
 
-func sslConnView(m *Model) string {
-	var s strings.Builder
-	s.WriteString("Introduce the SSL connection params:\n\n")
-
-	inputs := sslConnViewInputs(m)
-
-	for i := range inputs {
-		s.WriteString(inputs[i])
-		if i < len(inputs)-1 {
-			s.WriteString("\n")
-		}
+func (l *limitAccessor) Get() string {
+	if *l.target == 0 {
+		return ""
 	}
-
-	s.WriteString("\n")
-
-	return s.String()
+	return strconv.FormatUint(uint64(*l.target), 10)
 }
 
-func sslConnViewInputs(m *Model) []string {
-	var inputs []string
-	switch m.driver {
-	case drivers.Postgres:
-		if m.sslMode == "require" || m.sslMode == "verify-full" || m.sslMode == "verify-ca" {
-			inputs = []string{
-				m.sslCertInput.View(),
-				m.sslKeyInput.View(),
-				m.sslPasswordInput.View(),
-				m.sslRootcertInput.View(),
+func (l *limitAccessor) Set(v string) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		*l.target = defaultLimit
+		return
+	}
+	if n, err := strconv.ParseUint(v, 10, 64); err == nil {
+		*l.target = uint(n)
+	}
+}
+
+var sslMode = map[string][]string{
+	drivers.Postgres:  {"disable", "require", "verify-full", "verify-ca"},
+	drivers.MySQL:     {"true", "false", "skip-verify", "preferred"},
+	drivers.Oracle:    {"enable", "disable"},
+	drivers.SQLServer: {"strict", "disable", "false", "true"},
+}
+
+func newInlineInput(title, placeholder string, charLimit int, value *string) *huh.Input {
+	return huh.NewInput().
+		Title(title).
+		Placeholder(placeholder).
+		Prompt(": ").
+		Inline(true).
+		CharLimit(charLimit).
+		Value(value)
+}
+
+func getStandardFields(opts *command.Options) []huh.Field {
+	return []huh.Field{
+		newInlineInput("Host", "Host", 200, &opts.Host),
+		newInlineInput("Port", "Port", 200, &opts.Port),
+		newInlineInput("Username", "Username", 200, &opts.User),
+		newInlineInput("Password", "Password", 200, &opts.Pass).
+			EchoMode(huh.EchoModePassword),
+		newInlineInput("Database", "Database", 200, &opts.DBName),
+		getLimitInput(&opts.Limit),
+	}
+}
+
+func standardGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(getStandardFields(opts)...).WithHideFunc(func() bool {
+		return opts.Driver != drivers.MySQL
+	})
+}
+
+func schemaGroup(opts *command.Options) *huh.Group {
+	fields := append(
+		getStandardFields(opts),
+		newInlineInput("Schema", "Schema", 200, &opts.Schema),
+	)
+	return huh.NewGroup(fields...).WithHideFunc(func() bool {
+		return opts.Driver == drivers.MySQL ||
+			opts.Driver == drivers.SQLite
+	})
+}
+
+func sqliteGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(
+		huh.NewInput().
+			Title("File Path").
+			Placeholder("File Path").
+			Prompt(": ").
+			Inline(true).
+			CharLimit(1000).
+			Accessor(&fileURIValue{target: &opts.URL}),
+		getLimitInput(&opts.Limit),
+	).WithHideFunc(func() bool {
+		return opts.Driver != drivers.SQLite
+	})
+}
+
+func sslGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(huh.NewSelect[string]().
+		TitleFunc(func() string {
+			return fmt.Sprintf("SSL Mode for %v\n", opts.Driver)
+		}, &opts.Driver).
+		Value(&opts.SSL).
+		OptionsFunc(func() []huh.Option[string] {
+			return huh.NewOptions(sslMode[opts.Driver]...)
+		}, &opts.Driver),
+	).WithHideFunc(func() bool { return opts.Driver == drivers.SQLite })
+}
+
+func postgresSqlSslGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(
+		newInlineInput("SSL Certificate", "Path to certificate", 1000, &opts.SSLCert),
+		newInlineInput("SSL Key", "Path to key", 1000, &opts.SSLKey),
+		newInlineInput("SSL Password", "Password", 1000, &opts.SSLPassword).
+			EchoMode(huh.EchoModePassword),
+		newInlineInput("SSL Root Cert", "Path to root cert", 1000, &opts.SSLRootcert),
+	).WithHideFunc(func() bool {
+		return !((opts.Driver == drivers.Postgres) &&
+			(opts.SSL == "require" ||
+				opts.SSL == "verify-full" ||
+				opts.SSL == "verify-ca"))
+	})
+}
+
+func mysqlSslGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(
+		newInlineInput("SSL Connection Params", "SSL params", 1000, &opts.SSLCert),
+	).WithHideFunc(func() bool {
+		return opts.Driver != drivers.MySQL || opts.SSL != "preferred"
+	})
+}
+
+func oracleSslGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(
+		newInlineInput("Trace File", "Trace File", 1000, &opts.TraceFile),
+		newInlineInput("SSL Verify", "SSL Verify", 200, &opts.SSLVerify),
+		newInlineInput("Wallet", "Path to wallet", 1000, &opts.Wallet),
+	).WithHideFunc(func() bool {
+		return opts.Driver != drivers.Oracle ||
+			opts.SSL != "enable"
+	})
+}
+
+func sqlServerSslGroup(opts *command.Options) *huh.Group {
+	return huh.NewGroup(
+		huh.NewSelect[string]().
+			Title("Server Certificate").
+			OptionsFunc(func() []huh.Option[string] {
+				return huh.NewOptions("true", "false")
+			}, &opts.SSL).
+			Value(&opts.TrustServerCertificate),
+	).WithHideFunc(func() bool {
+		return opts.Driver != drivers.SQLServer ||
+			(opts.SSL != "strict" && opts.SSL != "true")
+	})
+}
+
+func getLimitInput(limit *uint) *huh.Input {
+	return huh.NewInput().
+		Title("Limit").
+		Placeholder(strconv.Itoa(defaultLimit)).
+		Prompt(": ").
+		Inline(true).
+		CharLimit(200).
+		Accessor(&limitAccessor{target: limit}).
+		Validate(func(s string) error {
+			if strings.TrimSpace(s) == "" {
+				return nil
 			}
-		}
-	case drivers.Oracle:
-		inputs = []string{
-			m.traceFileInput.View(),
-			m.sslVerifyInput.View(),
-			m.walletInput.View(),
-		}
-	case drivers.SQLServer:
-		if m.sslMode == "strict" || m.sslMode == "true" {
-			inputs = []string{
-				m.trustServerCertificateInput.View(),
+			v, err := strconv.Atoi(s)
+			if err != nil {
+				return fmt.Errorf("limit must be a number")
 			}
-		}
-
-	}
-
-	return inputs
+			if v <= 0 {
+				return fmt.Errorf("limit greater than 0")
+			}
+			return nil
+		})
 }

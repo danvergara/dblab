@@ -5,6 +5,13 @@ Set Width 1920
 Set Height 1080
 Set Theme "Catppuccin Mocha"
 
+# Ensure the locally built dblab binary takes precedence over any global install
+Hide
+Type "export PATH=$PWD:$PATH && clear"
+Enter
+Sleep 500ms
+Show
+
 # Give the terminal a moment to breathe before acting
 Sleep 1s
 
@@ -28,16 +35,19 @@ Sleep 500ms
 Type "5432"
 Enter
 Sleep 500ms
-Type "postgres"
+Type "sakila"
 Enter
 Sleep 500ms
-Type "password"
+Type "sakila"
 Enter
 Sleep 500ms
-Type "users"
+Type "sakila"
 Enter
 Sleep 500ms
 Type "50"
+Enter
+Sleep 500ms
+Type "public"
 Enter
 
 # Wait for the last form
@@ -54,7 +64,7 @@ Type "i"
 Sleep 500ms
 
 # Simulate the dblab interaction
-Type "SELECT * FROM users LIMIT 30;"
+Type "SELECT * FROM actor LIMIT 30;"
 Ctrl+E
 Sleep 1s
 Ctrl+J
