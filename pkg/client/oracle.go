@@ -319,3 +319,7 @@ func (o *oracle) SetCurrentSchemaQuery(schema string) string {
 func (o *oracle) GetCurrentSchemaQuery() string {
 	return "SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM DUAL;"
 }
+
+func (o *oracle) GetReadOnlyQuery() string {
+	return "ALTER SESSION SET READ_ONLY = TRUE;"
+}

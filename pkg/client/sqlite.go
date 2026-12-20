@@ -219,3 +219,7 @@ func (s *sqlite) Schemas() (string, []any, error) {
 func (s *sqlite) SetCurrentSchemaQuery(schema string) string { return "" }
 
 func (s *sqlite) GetCurrentSchemaQuery() string { return "" }
+
+func (s *sqlite) GetReadOnlyQuery() string {
+	return "PRAGMA query_only = true;"
+}
