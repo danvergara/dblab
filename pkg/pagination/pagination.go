@@ -92,6 +92,10 @@ func (m *Manager) setOffset() {
 
 // setTotalPages total pages = count / limit, if the limit is greater than 0.
 func (m *Manager) setTotalPages(count int) error {
+	if m.limit == 0 {
+		return fmt.Errorf("limit should be greater than zero")
+	}
+
 	m.totalPages = int(math.Ceil(float64(count) / float64(m.limit)))
 
 	return nil
