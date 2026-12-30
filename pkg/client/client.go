@@ -262,13 +262,9 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				query, isTextPanelquery = trimTextSuffix(query)
 
 				sb := strings.Builder{}
-				if c.readOnly {
-					// This assumes the GetReadOnlyQuery method output ends with a ";".
-					sb.WriteString(c.databaseQuerier.GetReadOnlyQuery())
-				}
 				// This assumes the setCurrentSchemaQuery method output ends with a ";".
-				sb.WriteString(c.setCurrentSchemaQuery())
-				sb.WriteString(query)
+				_, _ = sb.WriteString(c.setCurrentSchemaQuery())
+				_, _ = sb.WriteString(query)
 
 				rows, err := c.db.QueryxContext(ctx, sb.String(), args...)
 				result.Duration = time.Since(start)
@@ -429,13 +425,9 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				start := time.Now()
 
 				sb := strings.Builder{}
-				if c.readOnly {
-					// This assumes the GetReadOnlyQuery method output ends with a ";".
-					sb.WriteString(c.databaseQuerier.GetReadOnlyQuery())
-				}
 				// This assumes the setCurrentSchemaQuery method output ends with a ";".
-				sb.WriteString(c.setCurrentSchemaQuery())
-				sb.WriteString(query)
+				_, _ = sb.WriteString(c.setCurrentSchemaQuery())
+				_, _ = sb.WriteString(query)
 				execResult, err := c.db.ExecContext(ctx, sb.String(), args...)
 				result.Duration = time.Since(start)
 				if err != nil {
