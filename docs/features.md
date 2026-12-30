@@ -11,7 +11,7 @@ The key features are:
   * Cell inspection with text and JSON panels: append `| text` or `| json` to a single-column query to inspect large text values or formatted/highlighted JSON documents in a dedicated scrollable panel instead of a table cell.  
   * Connection profiles with secure credential storage in the OS keyring.  
   * Query history: executed queries are automatically saved and can be browsed or re-used from a searchable list.  
-  * Read-only mode: use `--readonly` to prevent accidental writes by forcing the database session into read-only mode (PostgreSQL, MySQL, SQLite, Oracle, and SQL Server).
+  * Read-only mode: use `--readonly` to prevent accidental writes by forcing the database session into read-only mode (PostgreSQL, MySQL and SQLite).
   * Schema switching: press `ctrl+s` to pick the active schema from a filterable list without restarting the app (PostgreSQL and Oracle, when no schema was pinned at startup); the active schema is always shown in the status bar.
   * Built-in help modal: press `?` to display a help overlay showing all available key bindings; press `Esc` to dismiss it.
   * Full-screen mode: press `alt+f` to expand the focused query editor or result set panel to fill the terminal; press `Esc` to exit.
