@@ -2,6 +2,7 @@
 ![integration tests](https://github.com/danvergara/dblab/actions/workflows/ci.yaml/badge.svg)
 ![unit tests](https://github.com/danvergara/dblab/actions/workflows/test.yaml/badge.svg)
 [![Release](https://img.shields.io/github/release/danvergara/dblab.svg?label=Release)](https://github.com/danvergara/dblab/releases)
+[![dblab on The Terminal Index](https://cli.masoko.net/badge/dblab.svg)](https://cli.masoko.net/tools/dblab/)
 
 <p align="center">
   <img style="float: right;" src="assets/gopher-dblab.png" alt="dblab logo"/  width=200>
