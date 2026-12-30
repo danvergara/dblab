@@ -217,6 +217,7 @@ func TestSetupKeybindings(t *testing.T) {
 	assert.Contains(t, km.Editor.Redo, "U")
 	assert.Contains(t, km.Editor.ExecuteQuery, "ctrl+e")
 	assert.Contains(t, km.Editor.ExecuteSingleQuery, "ctrl+r")
+	assert.Contains(t, km.Editor.Save, "ctrl+w")
 
 	// Sidebar.
 	assert.Contains(t, km.Sidebar.GoToTop, "foo") // should be alt+k, but it tests the value comes from the config file

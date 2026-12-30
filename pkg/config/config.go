@@ -126,6 +126,7 @@ type EditorKeyMap struct {
 	// Actions.
 	ExecuteQuery       string `fig:"execute-query" default:"ctrl+e"`
 	ExecuteSingleQuery string `fig:"execute-single-query" default:"ctrl+r"`
+	Save               string `fig:"save" default:"ctrl+w"`
 }
 
 type SidebarKeyMap struct {

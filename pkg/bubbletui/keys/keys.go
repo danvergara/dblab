@@ -82,6 +82,7 @@ func ReadKeyMapFromConfig() (KeyMap, error) {
 			GoToBottom:         key.NewBinding(key.WithKeys(cfg.KeyBindings.Editor.GoToBottom), key.WithHelp(cfg.KeyBindings.Editor.GoToBottom, "go bottom (editor)")),
 			ExecuteQuery:       key.NewBinding(key.WithKeys(cfg.KeyBindings.Editor.ExecuteQuery), key.WithHelp(cfg.KeyBindings.Editor.ExecuteQuery, "execute queries in the editor (editor)")),
 			ExecuteSingleQuery: key.NewBinding(key.WithKeys(cfg.KeyBindings.Editor.ExecuteSingleQuery), key.WithHelp(cfg.KeyBindings.Editor.ExecuteSingleQuery, "execute single query (editor)")),
+			Save:               key.NewBinding(key.WithKeys(cfg.KeyBindings.Editor.Save), key.WithHelp(cfg.KeyBindings.Editor.Save, "save the editor content to a file (editor)")),
 		},
 		Sidebar: SidebarKeyMap{
 			GoToTop:    key.NewBinding(key.WithKeys(cfg.KeyBindings.Sidebar.GoToTop), key.WithHelp(cfg.KeyBindings.Sidebar.GoToTop, "go top in the (sidebar)")),
@@ -109,7 +110,7 @@ func (k KeyMap) FullHelp() [][]key.Binding {
 		{k.Sidebar.GoToTop, k.Sidebar.GoToBottom, k.Navigation.Up, k.Navigation.Down, k.Navigation.Left, k.Navigation.Right, k.FullScreen, k.Schemas, k.Help, k.Quit},
 		{k.ResultSet.NextTab, k.ResultSet.PrevTab, k.ResultSet.LineStart, k.ResultSet.LineEnd, k.ResultSet.GoToTop, k.ResultSet.GoToBottom},
 		{k.Editor.Up, k.Editor.Down, k.Editor.Left, k.Editor.Right, k.Editor.LineStart, k.Editor.LineEnd, k.Editor.GoToTop, k.Editor.GoToBottom, k.Editor.WordForward, k.Editor.WordEnd, k.Editor.WordBackward},
-		{k.Editor.Insert, k.Editor.Append, k.Editor.AppendLineEnd, k.Editor.InsertLineStart, k.Editor.OpenLineBelow, k.Editor.OpenLineAbove, k.Editor.Normal, k.Editor.Undo, k.Editor.Redo, k.Editor.ExecuteQuery, k.Editor.ExecuteSingleQuery},
+		{k.Editor.Insert, k.Editor.Append, k.Editor.AppendLineEnd, k.Editor.InsertLineStart, k.Editor.OpenLineBelow, k.Editor.OpenLineAbove, k.Editor.Normal, k.Editor.Undo, k.Editor.Redo, k.Editor.ExecuteQuery, k.Editor.ExecuteSingleQuery, k.Editor.Save},
 	}
 }
 
@@ -147,6 +148,7 @@ type EditorKeyMap struct {
 	// Actions.
 	ExecuteQuery       key.Binding
 	ExecuteSingleQuery key.Binding
+	Save               key.Binding
 }
 
 func DefaultEditorKeyMap() EditorKeyMap {
@@ -243,6 +245,10 @@ func DefaultEditorKeyMap() EditorKeyMap {
 		ExecuteSingleQuery: key.NewBinding(
 			key.WithKeys("ctrl+r"),
 			key.WithHelp("ctrl+r", "execute single query"),
+		),
+		Save: key.NewBinding(
+			key.WithKeys("ctrl+w"),
+			key.WithHelp("ctrl+w", "save the editor content to a file"),
 		),
 	}
 }

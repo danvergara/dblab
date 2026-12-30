@@ -407,6 +407,7 @@ keybindings:
     redo: 'U'
     execute-query: 'ctrl+e'
     execute-single-query: 'ctrl+r'
+    save: 'ctrl+w'
   # the database tree on the left
   sidebar:
     go-top: 'alt+k'
@@ -702,6 +703,7 @@ These are the defaults; see [Key bindings configuration](#key-bindings-configura
 |-----|-------------|--------------|
 | <kbd>ctrl+e</kbd> | Execute the contents of the editor | `editor.execute-query` |
 | <kbd>ctrl+r</kbd> | Execute only the query on the current cursor line | `editor.execute-single-query` |
+| <kbd>ctrl+w</kbd> | Save the editor content to a SQL script file | `editor.save` |
 
 ### Query editor (normal mode)
 
