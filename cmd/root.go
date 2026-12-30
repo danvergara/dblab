@@ -8,6 +8,7 @@ import (
 
 	"github.com/danvergara/dblab/internal/profiles"
 	"github.com/danvergara/dblab/pkg/app"
+	cicons "github.com/danvergara/dblab/pkg/bubbletui/icons"
 	"github.com/danvergara/dblab/pkg/bubbletui/keys"
 	"github.com/danvergara/dblab/pkg/command"
 	"github.com/danvergara/dblab/pkg/config"
@@ -60,6 +61,8 @@ var (
 	saveAs string
 	// read-only mode.
 	readOnly bool
+	// icons.
+	icons bool
 )
 
 // NewRootCmd returns the root command.
@@ -74,6 +77,7 @@ func NewRootCmd() *cobra.Command {
 
 			// Default keybindings.
 			var km = keys.DefaultKeyMap()
+			var customIcons = cicons.DefaultIcons()
 
 			if cfg {
 				opts, err = config.Init(cfgName)
@@ -130,11 +134,15 @@ func NewRootCmd() *cobra.Command {
 				}
 			}
 
-			if err := connection.ValidateOpts(opts); err != nil {
+			if icons {
+				customIcons = config.GetIcons()
+			}
+
+			if err = connection.ValidateOpts(opts); err != nil {
 				return err
 			}
 
-			app, err := app.New(opts, km)
+			app, err := app.New(opts, km, customIcons)
 			if err != nil {
 				return err
 			}
@@ -183,6 +191,9 @@ func init() {
 	// keybindings flag.
 	rootCmd.PersistentFlags().
 		BoolVarP(&keybindings, "keybindings", "k", false, "Get the keybindings configuration from the config file (default locations are: current directory, $HOME/.dblab.yaml or $XDG_CONFIG_HOME/.dblab.yaml)")
+	// icons
+	rootCmd.PersistentFlags().
+		BoolVarP(&icons, "icons", "", false, "Get the custom icons definitions from the config file (default locations are: current directory, $HOME/.dblab.yaml or $XDG_CONFIG_HOME/.dblab.yaml)")
 
 	// save-as flag.
 	rootCmd.PersistentFlags().StringVar(&saveAs, "save-as", "", "Database profile name to reuse later without the need to type the connection parameters again")
