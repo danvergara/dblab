@@ -129,10 +129,15 @@ func postgresSqlSslGroup(opts *command.Options) *huh.Group {
 			EchoMode(huh.EchoModePassword),
 		newInlineInput("SSL Root Cert", "Path to root cert", 1000, &opts.SSLRootcert),
 	).WithHideFunc(func() bool {
-		return !((opts.Driver == drivers.Postgres) &&
-			(opts.SSL == "require" ||
-				opts.SSL == "verify-full" ||
-				opts.SSL == "verify-ca"))
+		if opts.Driver != drivers.Postgres {
+			return true
+		}
+		switch opts.SSL {
+		case "require", "verify-full", "verify-ca":
+			return false
+		default:
+			return true
+		}
 	})
 }
 
