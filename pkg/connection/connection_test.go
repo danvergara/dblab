@@ -262,6 +262,18 @@ func TestBuildConnectionFromOptsFromURL(t *testing.T) {
 				uri: "file:test.db?cache=shared&mode=memory",
 			},
 		},
+		{
+			name: "sqlite file dsn readonly",
+			given: given{
+				opts: command.Options{
+					URL:      "file:test.db",
+					ReadOnly: true,
+				},
+			},
+			want: want{
+				uri: "file:test.db?mode=ro",
+			},
+		},
 	}
 
 	for _, tc := range cases {
@@ -322,6 +334,24 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 				uri: "sqlserver://SA:password@localhost:1433?connection%2Btimeout=30&database=tempdb&encrypt=true&trustservercertificate=false",
 			},
 		},
+		{
+			name: "error - sql server readonly not supported",
+			given: given{
+				opts: command.Options{
+					Driver:   drivers.SQLServer,
+					User:     "SA",
+					Pass:     "password",
+					Host:     "localhost",
+					Port:     "1433",
+					DBName:   "tempdb",
+					ReadOnly: true,
+				},
+			},
+			want: want{
+				hasError: true,
+				err:      ErrReadOnlyNotSupported,
+			},
+		},
 		// oracle.
 		{
 			name: "success - oracle",
@@ -337,6 +367,24 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 			},
 			want: want{
 				uri: "oracle://user:password@localhost:1521/db?",
+			},
+		},
+		{
+			name: "error - oracle readonly not supported",
+			given: given{
+				opts: command.Options{
+					Driver:   drivers.Oracle,
+					User:     "user",
+					Pass:     "password",
+					Host:     "localhost",
+					Port:     "1521",
+					DBName:   "db",
+					ReadOnly: true,
+				},
+			},
+			want: want{
+				hasError: true,
+				err:      ErrReadOnlyNotSupported,
 			},
 		},
 		{
@@ -427,6 +475,23 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 			},
 			want: want{
 				uri: "postgres://user:password@localhost:5432/db?sslmode=disable",
+			},
+		},
+		{
+			name: "success - localhost - postgres - readonly",
+			given: given{
+				opts: command.Options{
+					Driver:   drivers.Postgres,
+					User:     "user",
+					Pass:     "password",
+					Host:     "localhost",
+					Port:     "5432",
+					DBName:   "db",
+					ReadOnly: true,
+				},
+			},
+			want: want{
+				uri: "postgres://user:password@localhost:5432/db?default_transaction_read_only=on&sslmode=disable",
 			},
 		},
 		{
@@ -559,6 +624,23 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 			},
 		},
 		{
+			name: "success - localhost - mysql - readonly",
+			given: given{
+				opts: command.Options{
+					Driver:   drivers.MySQL,
+					User:     "user",
+					Pass:     "password",
+					Host:     "localhost",
+					Port:     "3306",
+					DBName:   "db",
+					ReadOnly: true,
+				},
+			},
+			want: want{
+				uri: "user:password@tcp(localhost:3306)/db?transaction_read_only=1",
+			},
+		},
+		{
 			name: "success - 127.0.0.1 - mysql",
 			given: given{
 				opts: command.Options{
@@ -649,6 +731,20 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 			},
 			want: want{
 				uri: "users.db",
+			},
+		},
+		{
+			name: "success - sqlite db file extension - readonly",
+			given: given{
+				opts: command.Options{
+					Driver:   drivers.SQLite,
+					User:     "user",
+					DBName:   "users.db",
+					ReadOnly: true,
+				},
+			},
+			want: want{
+				uri: "file:users.db?mode=ro",
 			},
 		},
 		{

@@ -44,6 +44,8 @@ var (
 	ErrInvalidSocketFile = errors.New("invalid socket file - must end with .sock")
 	// ErrInvalidOraclePort indicates that the port passed is not a proper integer.
 	ErrInvalidOraclePort = errors.New("invalid oracle port")
+	// ErrReadOnlyNotSupported is used for Oracle and SQL Driver since both drivers and databases don't support that feature.
+	ErrReadOnlyNotSupported = errors.New("read only mode not supported for this driver")
 )
 
 func init() {
@@ -83,6 +85,9 @@ func BuildConnectionFromOpts(opts command.Options) (string, command.Options, err
 		// To know more about the connection and query paremeters see: https://pkg.go.dev/modernc.org/sqlite#Driver.Open
 		if strings.HasPrefix(opts.URL, "file:") {
 			opts.Driver = drivers.SQLite
+			if opts.ReadOnly {
+				return fmt.Sprintf("%s?mode=ro", opts.URL), opts, nil
+			}
 			return opts.URL, opts, nil
 		}
 
@@ -110,6 +115,10 @@ func BuildConnectionFromOpts(opts command.Options) (string, command.Options, err
 
 	switch opts.Driver {
 	case drivers.Oracle:
+		if opts.ReadOnly {
+			return "", opts, ErrReadOnlyNotSupported
+		}
+
 		iPort, err := strconv.Atoi(opts.Port)
 		if err != nil {
 			return "", opts, fmt.Errorf("%v : %w", err, ErrInvalidPostgresURLFormat)
@@ -188,6 +197,10 @@ func BuildConnectionFromOpts(opts command.Options) (string, command.Options, err
 			query.Add("sslrootcert", opts.SSLRootcert)
 		}
 
+		if opts.ReadOnly {
+			query.Add("default_transaction_read_only", "on")
+		}
+
 		connDB := url.URL{
 			Scheme:   opts.Driver,
 			Host:     fmt.Sprintf("%v:%v", opts.Host, opts.Port),
@@ -226,18 +239,31 @@ func BuildConnectionFromOpts(opts command.Options) (string, command.Options, err
 			netParam = "mysql+tcp"
 		}
 
-		return fmt.Sprintf(
-			"%s:%s@%s(%s:%s)/%s",
-			opts.User,
-			opts.Pass,
-			netParam,
-			opts.Host,
-			opts.Port,
-			opts.DBName,
-		), opts, nil
+		query := url.Values{}
+
+		if opts.ReadOnly {
+			query.Add("transaction_read_only", "1")
+		}
+
+		connDB := url.URL{
+			Host:     fmt.Sprintf("%s(%s:%s)", netParam, opts.Host, opts.Port),
+			User:     url.UserPassword(opts.User, opts.Pass),
+			Path:     fmt.Sprintf("/%s", opts.DBName),
+			RawQuery: query.Encode(),
+		}
+
+		return strings.TrimPrefix(connDB.String(), "//"), opts, nil
 	case drivers.SQLite:
+		if opts.ReadOnly {
+			return fmt.Sprintf("file:%s?mode=ro", opts.DBName), opts, nil
+		}
+
 		return opts.DBName, opts, nil
 	case drivers.SQLServer:
+		if opts.ReadOnly {
+			return "", opts, ErrReadOnlyNotSupported
+		}
+
 		query := url.Values{}
 
 		if opts.DBName != "" {
@@ -254,10 +280,6 @@ func BuildConnectionFromOpts(opts command.Options) (string, command.Options, err
 
 		if opts.ConnectionTimeout != "" {
 			query.Add("connection+timeout", opts.ConnectionTimeout)
-		}
-
-		if opts.ReadOnly {
-			query.Add("ApplicationIntent", "ReadOnly")
 		}
 
 		connDB := url.URL{
