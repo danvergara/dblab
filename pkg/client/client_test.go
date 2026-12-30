@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math/rand"
 	"os"
 	"testing"
 	"time"
@@ -298,6 +297,10 @@ func (suite *ClientTestSuite) TestQuery() {
 }
 
 func (suite *ClientTestSuite) TestReadOnly() {
+	if suite.driver == drivers.Oracle || suite.driver == drivers.SQLServer {
+		suite.T().Skip("skipping tests for Oracle and SQLServer")
+	}
+
 	opts := command.Options{
 		Driver:   suite.driver,
 		User:     suite.user,
@@ -311,8 +314,48 @@ func (suite *ClientTestSuite) TestReadOnly() {
 		ReadOnly: true,
 	}
 	c, _ := New(opts)
-	_, _, err := c.Query(`INSERT INTO public.actor(name, price) VALUES ($1, $2)`, faker.Word(), rand.Float32())
+	_, _, err := c.Query(`INSERT INTO public.actor(first_name, last_name) VALUES ($1, $2)`, faker.FirstName(), faker.LastName())
 	suite.Error(err)
+	suite.T().Logf("err %v", err)
+}
+
+func (suite *ClientTestSuite) TestReadOnlyMultipleQueries() {
+	if suite.driver == drivers.Oracle || suite.driver == drivers.SQLServer {
+		suite.T().Skip("skipping tests for Oracle and SQLServer")
+	}
+
+	opts := command.Options{
+		Driver:   suite.driver,
+		User:     suite.user,
+		Pass:     suite.password,
+		Host:     suite.host,
+		Port:     suite.port.Port(),
+		DBName:   suite.dbName,
+		Schema:   suite.dbSchema,
+		SSL:      "disable",
+		Limit:    100,
+		ReadOnly: true,
+	}
+
+	c, err := New(opts)
+	suite.Require().NoError(err)
+	actorQuery := `INSERT INTO public.actor(first_name, last_name) VALUES ('John', 'Doe')`
+	languageQuery := `INSERT INTO public.language(name) VALUES ('French')`
+	queries := []string{actorQuery, languageQuery}
+	resultChan := c.AsyncQuery(context.Background(), queries, 5)
+
+	resultsByIndex := make(map[int]QueryResult)
+	for r := range resultChan {
+		resultsByIndex[r.QueryIndex] = r
+	}
+
+	suite.Len(resultsByIndex, 2)
+
+	actorResult := resultsByIndex[0]
+	suite.Error(actorResult.Error)
+
+	langResult := resultsByIndex[1]
+	suite.Error(langResult.Error)
 }
 
 func (suite *ClientTestSuite) TestTableContent() {

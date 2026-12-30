@@ -87,6 +87,7 @@ type databaseQuerier interface {
 
 	SetCurrentSchemaQuery(schema string) string
 	GetCurrentSchemaQuery() string
+	GetReadOnlyQuery() string
 }
 
 // Client is used to store the pool of db connection.
@@ -158,28 +159,6 @@ func New(opts command.Options) (*Client, error) {
 		}
 
 		c.schema = defaultSchema
-	}
-
-	if c.readOnly {
-		switch c.driver {
-		case drivers.PostgreSQL, drivers.Postgres, drivers.PostgresSSH:
-			if _, err = db.Exec("SET SESSION default_transaction_read_only = 'on';"); err != nil {
-				return nil, err
-			}
-		case drivers.MySQL:
-			if _, err = db.Exec("SET SESSION transaction_read_only = 1;"); err != nil {
-				return nil, err
-			}
-		case drivers.Oracle:
-			if _, err = db.Exec("ALTER SESSION SET READ_ONLY = TRUE;"); err != nil {
-				return nil, err
-			}
-		case drivers.SQLite:
-			_, err := db.Exec("PRAGMA query_only = true")
-			if err != nil {
-				return nil, err
-			}
-		}
 	}
 
 	pm, err := pagination.New(c.limit, 0, "")
@@ -282,10 +261,12 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				query, isJSONQuery = trimJSONSuffix(query)
 				query, isTextPanelquery = trimTextSuffix(query)
 
+				sb := strings.Builder{}
 				// This assumes the setCurrentSchemaQuery method output ends with a ";".
-				underCurrentSchemaQuery := fmt.Sprintf("%s%s", c.setCurrentSchemaQuery(), query)
+				_, _ = sb.WriteString(c.setCurrentSchemaQuery())
+				_, _ = sb.WriteString(query)
 
-				rows, err := c.db.QueryxContext(ctx, underCurrentSchemaQuery, args...)
+				rows, err := c.db.QueryxContext(ctx, sb.String(), args...)
 				result.Duration = time.Since(start)
 				if err != nil {
 					result.Error = err
@@ -442,9 +423,12 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				}
 			} else {
 				start := time.Now()
+
+				sb := strings.Builder{}
 				// This assumes the setCurrentSchemaQuery method output ends with a ";".
-				underCurrentSchemaQuery := fmt.Sprintf("%s%s", c.setCurrentSchemaQuery(), query)
-				execResult, err := c.db.ExecContext(ctx, underCurrentSchemaQuery, args...)
+				_, _ = sb.WriteString(c.setCurrentSchemaQuery())
+				_, _ = sb.WriteString(query)
+				execResult, err := c.db.ExecContext(ctx, sb.String(), args...)
 				result.Duration = time.Since(start)
 				if err != nil {
 					result.Error = err
