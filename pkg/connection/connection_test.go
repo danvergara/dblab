@@ -6,7 +6,9 @@ import (
 	"net/url"
 	"os"
 	"testing"
+	"time"
 
+	"github.com/microsoft/go-mssqldb/msdsn"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/danvergara/dblab/pkg/command"
@@ -331,7 +333,7 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 				},
 			},
 			want: want{
-				uri: "sqlserver://SA:password@localhost:1433?connection%2Btimeout=30&database=tempdb&encrypt=true&trustservercertificate=false",
+				uri: "sqlserver://SA:password@localhost:1433?connection+timeout=30&database=tempdb&encrypt=true&trustservercertificate=false",
 			},
 		},
 		{
@@ -794,6 +796,23 @@ func TestBuildConnectionFromOptsUserData(t *testing.T) {
 
 		})
 	}
+}
+
+func TestSQLServerConnectionTimeoutIsUsedByDriver(t *testing.T) {
+	uri, _, err := BuildConnectionFromOpts(command.Options{
+		Driver:            drivers.SQLServer,
+		User:              "SA",
+		Pass:              "password",
+		Host:              "localhost",
+		Port:              "1433",
+		DBName:            "tempdb",
+		ConnectionTimeout: "30",
+	})
+	assert.NoError(t, err)
+
+	config, err := msdsn.Parse(uri)
+	assert.NoError(t, err)
+	assert.Equal(t, 30*time.Second, config.ConnTimeout)
 }
 
 func TestFormatPostgresURL(t *testing.T) {
