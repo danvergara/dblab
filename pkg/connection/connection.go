@@ -279,7 +279,7 @@ func BuildConnectionFromOpts(opts command.Options) (string, command.Options, err
 		}
 
 		if opts.ConnectionTimeout != "" {
-			query.Add("connection+timeout", opts.ConnectionTimeout)
+			query.Add("connection timeout", opts.ConnectionTimeout)
 		}
 
 		connDB := url.URL{
