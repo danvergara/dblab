@@ -200,6 +200,7 @@ keybindings:
     redo: 'U'
     execute-query: 'ctrl+e'
     execute-single-query: 'ctrl+r'
+    save: 'ctrl+w'
   sidebar:
     go-top: 'alt+k'
     go-bottom: 'alt+j'

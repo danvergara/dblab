@@ -18,6 +18,11 @@ type executeQueryMsg struct {
 	queriesToRun []string
 }
 
+// openSaveModalMsg asks the parent to prompt for a path and write the editor content.
+type openSaveModalMsg struct {
+	content string
+}
+
 type Editor struct {
 	geditor goeditor.Model
 	keyMap  keys.EditorKeyMap
@@ -237,6 +242,13 @@ func (e Editor) Update(msg tea.Msg) (Editor, tea.Cmd) {
 				return executeQueryMsg{queriesToRun: queriesToRun}
 			}
 			return e, fireQueryCmd
+		}
+
+		if key.Matches(msg, e.keyMap.Save) {
+			content := e.geditor.GetCurrentContent()
+			return e, func() tea.Msg {
+				return openSaveModalMsg{content: content}
+			}
 		}
 
 		if key.Matches(msg, e.keyMap.ExecuteSingleQuery) {

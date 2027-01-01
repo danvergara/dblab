@@ -11,6 +11,7 @@ import (
 
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -35,6 +36,7 @@ const (
 	focusHistory
 	focusHelp
 	focusSchemas
+	focusSave
 )
 
 func (f focusState) String() string {
@@ -109,6 +111,7 @@ type Model struct {
 	help            help.Model
 	statusBar       StatusBar
 	schemas         *SchemaModel
+	saveModal       SaveModal
 
 	// Manages the focus on the app.
 	focus focusState
@@ -231,6 +234,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(cmds...)
 
 	case tea.KeyPressMsg:
+		if m.focus == focusSave {
+			break
+		}
 		switch msg.String() {
 		case "esc":
 			if m.focus == focusHelp {
@@ -363,6 +369,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.backToNormal()
 		m.editor, cmd = m.editor.Update(msg)
 		return m, cmd
+	case openSaveModalMsg:
+		m.saveModal = NewSaveModal(msg.content, m.theme.Modal)
+		m.saveModal.SetSize(m.width, m.height)
+		m.focus = focusSave
+		m.editor.Blur()
+		return m, textinput.Blink
+	case saveCancelledMsg:
+		m.backToNormal()
+		return m, nil
+	case saveDoneMsg:
+		m.backToNormal()
+		return m, nil
 	}
 
 	switch m.focus {
@@ -380,6 +398,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, cmd)
 	case focusSchemas:
 		m.schemas, cmd = m.schemas.Update(msg)
+		cmds = append(cmds, cmd)
+	case focusSave:
+		m.saveModal, cmd = m.saveModal.Update(msg)
 		cmds = append(cmds, cmd)
 	}
 
@@ -405,6 +426,8 @@ func (m Model) View() tea.View {
 		v.SetContent(setModalContent(m.help.View(m.keyMap), m.width, m.height, m.theme.Modal.BorderFg))
 	case focusSchemas:
 		v.SetContent(m.schemas.View().Content)
+	case focusSave:
+		v.SetContent(m.saveModal.View())
 	default:
 		if m.fullScreen {
 			v.SetContent(m.fullScreenView())
