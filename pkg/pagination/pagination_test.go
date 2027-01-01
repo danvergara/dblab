@@ -101,3 +101,9 @@ func TestPaginationLifeCycle(t *testing.T) {
 		})
 	}
 }
+
+func TestNewRejectsZeroLimit(t *testing.T) {
+	m, err := New(0, 100, "users")
+	assert.Error(t, err)
+	assert.Nil(t, m)
+}
