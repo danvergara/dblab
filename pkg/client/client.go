@@ -247,6 +247,29 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 			// Ensure token is released when this query completes.
 			defer func() { <-semaphore }()
 
+			queryContext := c.db.QueryxContext
+			execContext := c.db.ExecContext
+			schemaQuery := c.setCurrentSchemaQuery()
+			if c.driver == drivers.Oracle && schemaQuery != "" {
+				// Oracle requires separate statements on the same session.
+				conn, err := c.db.Connx(ctx)
+				if err != nil {
+					result.Error = err
+					resultChan <- result
+					return
+				}
+				defer conn.Close()
+
+				if _, err := conn.ExecContext(ctx, schemaQuery); err != nil {
+					result.Error = err
+					resultChan <- result
+					return
+				}
+				queryContext = conn.QueryxContext
+				execContext = conn.ExecContext
+				schemaQuery = ""
+			}
+
 			// Execute the query using the passed context.
 			// If the user cancels or it times out, the driver halts execution.
 			if isReadQuery(query) {
@@ -261,12 +284,7 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 				query, isJSONQuery = trimJSONSuffix(query)
 				query, isTextPanelquery = trimTextSuffix(query)
 
-				sb := strings.Builder{}
-				// This assumes the setCurrentSchemaQuery method output ends with a ";".
-				_, _ = sb.WriteString(c.setCurrentSchemaQuery())
-				_, _ = sb.WriteString(query)
-
-				rows, err := c.db.QueryxContext(ctx, sb.String(), args...)
+				rows, err := queryContext(ctx, schemaQuery+query, args...)
 				result.Duration = time.Since(start)
 				if err != nil {
 					result.Error = err
@@ -424,11 +442,7 @@ func (c *Client) AsyncQuery(ctx context.Context, queries []string, maxConcurrenc
 			} else {
 				start := time.Now()
 
-				sb := strings.Builder{}
-				// This assumes the setCurrentSchemaQuery method output ends with a ";".
-				_, _ = sb.WriteString(c.setCurrentSchemaQuery())
-				_, _ = sb.WriteString(query)
-				execResult, err := c.db.ExecContext(ctx, sb.String(), args...)
+				execResult, err := execContext(ctx, schemaQuery+query, args...)
 				result.Duration = time.Since(start)
 				if err != nil {
 					result.Error = err
