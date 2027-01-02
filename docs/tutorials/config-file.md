@@ -201,6 +201,7 @@ keybindings:
     execute-query: 'ctrl+e'
     execute-single-query: 'ctrl+r'
     save: 'ctrl+w'
+    open: 'ctrl+o'
   sidebar:
     go-top: 'alt+k'
     go-bottom: 'alt+j'
