@@ -23,6 +23,9 @@ type openSaveModalMsg struct {
 	content string
 }
 
+// openOpenModalMsg asks the parent to prompt for a path and load that file.
+type openOpenModalMsg struct{}
+
 type Editor struct {
 	geditor goeditor.Model
 	keyMap  keys.EditorKeyMap
@@ -219,6 +222,12 @@ func (e Editor) Update(msg tea.Msg) (Editor, tea.Cmd) {
 	}
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
+	case openDoneMsg:
+		e.geditor.SetContent(msg.content)
+		_ = e.geditor.SetCursorPositionEnd()
+		editorModel, cmd := e.geditor.Update(msg)
+		e.geditor = editorModel
+		return e, cmd
 	case querySelectedMsg:
 		if e.geditor.GetCurrentContent() != "" {
 			e.geditor.SetContent(e.geditor.GetCurrentContent() + "\n" + msg.QueryText + ";")
@@ -248,6 +257,12 @@ func (e Editor) Update(msg tea.Msg) (Editor, tea.Cmd) {
 			content := e.geditor.GetCurrentContent()
 			return e, func() tea.Msg {
 				return openSaveModalMsg{content: content}
+			}
+		}
+
+		if key.Matches(msg, e.keyMap.Open) {
+			return e, func() tea.Msg {
+				return openOpenModalMsg{}
 			}
 		}
 

@@ -37,6 +37,7 @@ const (
 	focusHelp
 	focusSchemas
 	focusSave
+	focusOpen
 )
 
 func (f focusState) String() string {
@@ -112,6 +113,7 @@ type Model struct {
 	statusBar       StatusBar
 	schemas         *SchemaModel
 	saveModal       SaveModal
+	openModal       OpenModal
 
 	// Manages the focus on the app.
 	focus focusState
@@ -234,7 +236,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(cmds...)
 
 	case tea.KeyPressMsg:
-		if m.focus == focusSave {
+		if m.focus == focusSave || m.focus == focusOpen {
 			break
 		}
 		switch msg.String() {
@@ -381,6 +383,19 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case saveDoneMsg:
 		m.backToNormal()
 		return m, nil
+	case openOpenModalMsg:
+		m.openModal = NewOpenModal(m.theme.Modal)
+		m.openModal.SetSize(m.width, m.height)
+		m.focus = focusOpen
+		m.editor.Blur()
+		return m, textinput.Blink
+	case openCancelledMsg:
+		m.backToNormal()
+		return m, nil
+	case openDoneMsg:
+		m.backToNormal()
+		m.editor, cmd = m.editor.Update(msg)
+		return m, cmd
 	}
 
 	switch m.focus {
@@ -401,6 +416,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, cmd)
 	case focusSave:
 		m.saveModal, cmd = m.saveModal.Update(msg)
+		cmds = append(cmds, cmd)
+	case focusOpen:
+		m.openModal, cmd = m.openModal.Update(msg)
 		cmds = append(cmds, cmd)
 	}
 
@@ -428,6 +446,8 @@ func (m Model) View() tea.View {
 		v.SetContent(m.schemas.View().Content)
 	case focusSave:
 		v.SetContent(m.saveModal.View())
+	case focusOpen:
+		v.SetContent(m.openModal.View())
 	default:
 		if m.fullScreen {
 			v.SetContent(m.fullScreenView())

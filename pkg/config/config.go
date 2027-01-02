@@ -132,6 +132,7 @@ type EditorKeyMap struct {
 	ExecuteQuery       string `fig:"execute-query" default:"ctrl+e"`
 	ExecuteSingleQuery string `fig:"execute-single-query" default:"ctrl+r"`
 	Save               string `fig:"save" default:"ctrl+w"`
+	Open               string `fig:"open" default:"ctrl+o"`
 }
 
 type SidebarKeyMap struct {
